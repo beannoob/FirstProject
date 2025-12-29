@@ -1,0 +1,5 @@
+mc_adr_data_optimized.csv filter=lfs diff=lfs merge=lfs -text
+medical_data/ADRReaction_1000000.csv filter=lfs diff=lfs merge=lfs -text
+medical_data/ADRDrugRecord_2000000.csv filter=lfs diff=lfs merge=lfs -text
+medical_data/ADR_1000000.csv filter=lfs diff=lfs merge=lfs -text
+medical_data/*.csv filter=lfs diff=lfs merge=lfs -text
