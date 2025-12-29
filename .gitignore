@@ -37,3 +37,16 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# 编译输出
+*.class
+
+# 日志文件
+*.log
+logs/
+
+# IDE文件 (可选)
+.idea/
+
+# 特定的大文件副本
+mc_adr_reaction_data_optimized.csv
