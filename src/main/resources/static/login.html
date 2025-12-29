@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户登录</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .login-header p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .mode-toggle {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .mode-toggle a {
+            color: #4285f4;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .mode-toggle a:hover {
+            text-decoration: underline;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group input.error {
+            border-color: #dc3545;
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .login-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .login-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .login-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .user-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .user-info h3 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .user-info p {
+            color: #666;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        .user-info .token {
+            word-break: break-all;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="login-container">
+            <div class="login-header">
+                <h1>用户登录</h1>
+                <p>请输入您的邮箱/手机号和密码</p>
+            </div>
+
+            <!-- 消息提示 -->
+            <div v-if="message.text" :class="['message', message.type]">
+                {{ message.text }}
+            </div>
+
+            <!-- 登录表单 -->
+            <form v-if="currentMode === 'login'" @submit.prevent="handleLogin">
+                <div class="form-group">
+                    <label for="login-email">邮箱/手机号</label>
+                    <input 
+                        type="text" 
+                        id="login-email" 
+                        v-model="loginForm.email"
+                        placeholder="请输入邮箱或手机号"
+                        required
+                        autocomplete="username"
+                        :class="{ error: errors.email }"
+                    >
+                    <span v-if="errors.email" style="color: #dc3545; font-size: 12px; margin-top: 5px; display: block;">
+                        {{ errors.email }}
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password">密码</label>
+                    <input 
+                        type="password" 
+                        id="login-password" 
+                        v-model="loginForm.password"
+                        placeholder="请输入密码"
+                        required
+                        autocomplete="current-password"
+                        :class="{ error: errors.password }"
+                    >
+                    <span v-if="errors.password" style="color: #dc3545; font-size: 12px; margin-top: 5px; display: block;">
+                        {{ errors.password }}
+                    </span>
+                </div>
+
+                <button type="submit" class="login-button" :disabled="loading">
+                    <span v-if="loading" class="loading"></span>
+                    {{ loading ? '登录中...' : '登录' }}
+                </button>
+            </form>
+            
+            <!-- 注册表单 -->
+            <form v-else-if="currentMode === 'register'" @submit.prevent="handleRegister">
+                <div class="form-group">
+                    <label for="register-name">姓名</label>
+                    <input 
+                        type="text" 
+                        id="register-name" 
+                        v-model="registerForm.name"
+                        placeholder="请输入您的姓名"
+                        required
+                        :class="{ error: registerErrors.name }"
+                    >
+                    <span v-if="registerErrors.name" style="color: #dc3545; font-size: 12px; margin-top: 5px; display: block;">
+                        {{ registerErrors.name }}
+                    </span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="register-email">邮箱</label>
+                    <input 
+                        type="email" 
+                        id="register-email" 
+                        v-model="registerForm.email"
+                        placeholder="请输入您的邮箱"
+                        required
+                        autocomplete="email"
+                        :class="{ error: registerErrors.email }"
+                    >
+                    <span v-if="registerErrors.email" style="color: #dc3545; font-size: 12px; margin-top: 5px; display: block;">
+                        {{ registerErrors.email }}
+                    </span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="register-password">密码</label>
+                    <input 
+                        type="password" 
+                        id="register-password" 
+                        v-model="registerForm.password"
+                        placeholder="请设置密码（至少6位）"
+                        required
+                        autocomplete="new-password"
+                        :class="{ error: registerErrors.password }"
+                    >
+                    <span v-if="registerErrors.password" style="color: #dc3545; font-size: 12px; margin-top: 5px; display: block;">
+                        {{ registerErrors.password }}
+                    </span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="register-confirm-password">确认密码</label>
+                    <input 
+                        type="password" 
+                        id="register-confirm-password" 
+                        v-model="registerForm.confirmPassword"
+                        placeholder="请再次输入密码"
+                        required
+                        autocomplete="new-password"
+                        :class="{ error: registerErrors.confirmPassword }"
+                    >
+                    <span v-if="registerErrors.confirmPassword" style="color: #dc3545; font-size: 12px; margin-top: 5px; display: block;">
+                        {{ registerErrors.confirmPassword }}
+                    </span>
+                </div>
+
+                <button type="submit" class="login-button" :disabled="loading">
+                    <span v-if="loading" class="loading"></span>
+                    {{ loading ? '注册中...' : '注册' }}
+                </button>
+            </form>
+            
+            <!-- 模式切换 -->
+            <div class="mode-toggle">
+                <span v-if="currentMode === 'login'">
+                    还没有账号？<a @click="switchMode('register')">立即注册</a>
+                </span>
+                <span v-else>
+                    已有账号？<a @click="switchMode('login')">返回登录</a>
+                </span>
+            </div>
+
+            <!-- 用户信息展示 -->
+            <div v-if="userInfo" class="user-info">
+                <h3>登录成功！</h3>
+                <p><strong>用户ID:</strong> {{ userInfo.id }}</p>
+                <p><strong>姓名:</strong> {{ userInfo.name || '未设置' }}</p>
+                <p><strong>邮箱:</strong> {{ userInfo.email }}</p>
+                <p v-if="userInfo.phone"><strong>手机号:</strong> {{ userInfo.phone }}</p>
+                <p><strong>Token:</strong> <span class="token">{{ token }}</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                // 后端API地址（使用相对路径，自动适配当前域名和端口）
+                const API_BASE_URL = '/api';
+                
+                // 全局请求拦截器 - 确保所有API请求都携带Authorization头
+                const fetchWithAuth = async (url, options = {}) => {
+                    // 从localStorage获取token
+                    const token = localStorage.getItem('token');
+                    
+                    // 设置默认选项
+                    const defaultOptions = {
+                        headers: {
+                            'Content-Type': 'application/json',
+                            // 如果token存在，添加Authorization头
+                            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                        }
+                    };
+                    
+                    // 合并默认选项和自定义选项
+                    const mergedOptions = {
+                        ...defaultOptions,
+                        ...options,
+                        headers: {
+                            ...defaultOptions.headers,
+                            ...options.headers
+                        }
+                    };
+                    
+                    // 发送请求
+                    return fetch(url, mergedOptions);
+                };
+
+                // 响应式数据
+                const currentMode = ref('login'); // 'login' 或 'register'
+                
+                const loginForm = reactive({
+                    email: '',
+                    password: ''
+                });
+                
+                const registerForm = reactive({
+                    name: '',
+                    email: '',
+                    password: '',
+                    confirmPassword: ''
+                });
+
+                const loading = ref(false);
+                const message = reactive({
+                    text: '',
+                    type: '' // 'success' 或 'error'
+                });
+
+                const userInfo = ref(null);
+                const token = ref('');
+                const errors = reactive({
+                    email: '',
+                    password: ''
+                });
+                
+                const registerErrors = reactive({
+                    name: '',
+                    email: '',
+                    password: '',
+                    confirmPassword: ''
+                });
+                
+                // 防止重复跳转的标志
+                const isRedirecting = ref(false);
+
+                // 显示消息
+                const showMessage = (text, type = 'error') => {
+                    message.text = text;
+                    message.type = type;
+                    // 5秒后自动清除消息
+                    setTimeout(() => {
+                        message.text = '';
+                        message.type = '';
+                    }, 5000);
+                };
+
+                // 清除登录错误信息
+                const clearLoginErrors = () => {
+                    errors.email = '';
+                    errors.password = '';
+                };
+                
+                // 清除注册错误信息
+                const clearRegisterErrors = () => {
+                    registerErrors.name = '';
+                    registerErrors.email = '';
+                    registerErrors.password = '';
+                    registerErrors.confirmPassword = '';
+                };
+                
+                // 切换登录/注册模式
+                const switchMode = (mode) => {
+                    currentMode.value = mode;
+                    showMessage('', '');
+                    clearLoginErrors();
+                    clearRegisterErrors();
+                };
+
+                // 验证登录表单
+                const validateLoginForm = () => {
+                    clearLoginErrors();
+                    let isValid = true;
+
+                    if (!loginForm.email || !loginForm.email.trim()) {
+                        errors.email = '请输入邮箱或手机号';
+                        isValid = false;
+                    }
+
+                    if (!loginForm.password || !loginForm.password.trim()) {
+                        errors.password = '请输入密码';
+                        isValid = false;
+                    }
+
+                    return isValid;
+                };
+                
+                // 验证注册表单
+                const validateRegisterForm = () => {
+                    clearRegisterErrors();
+                    let isValid = true;
+                    
+                    // 验证姓名
+                    if (!registerForm.name || !registerForm.name.trim()) {
+                        registerErrors.name = '请输入姓名';
+                        isValid = false;
+                    }
+                    
+                    // 验证邮箱
+                    if (!registerForm.email || !registerForm.email.trim()) {
+                        registerErrors.email = '请输入邮箱';
+                        isValid = false;
+                    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registerForm.email)) {
+                        registerErrors.email = '请输入有效的邮箱地址';
+                        isValid = false;
+                    }
+                    
+                    // 验证密码
+                    if (!registerForm.password || registerForm.password.length < 6) {
+                        registerErrors.password = '密码至少需要6个字符';
+                        isValid = false;
+                    }
+                    
+                    // 验证确认密码
+                    if (registerForm.password !== registerForm.confirmPassword) {
+                        registerErrors.confirmPassword = '两次输入的密码不一致';
+                        isValid = false;
+                    }
+                    
+                    return isValid;
+                };
+                
+                // 处理注册
+                const handleRegister = async () => {
+                    // 验证表单
+                    if (!validateRegisterForm()) {
+                        return;
+                    }
+
+                    loading.value = true;
+                    clearRegisterErrors();
+                    showMessage('', '');
+
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE_URL}/users`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                name: registerForm.name.trim(),
+                                email: registerForm.email.trim(),
+                                password: registerForm.password
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        // 检查响应
+                        if (data.success && data.data) {
+                            showMessage('注册成功！请登录...', 'success');
+                            
+                            // 清空注册表单
+                            registerForm.name = '';
+                            registerForm.email = '';
+                            registerForm.password = '';
+                            registerForm.confirmPassword = '';
+                            
+                            // 切换回登录模式，填充邮箱
+                            loginForm.email = data.data.email;
+                            switchMode('login');
+                        } else {
+                            showMessage(data.message || '注册失败', 'error');
+                            
+                            // 处理特定错误信息
+                            if (data.message && data.message.includes('邮箱已存在')) {
+                                registerErrors.email = '该邮箱已被注册';
+                            }
+                        }
+                    } catch (error) {
+                        console.error('注册错误:', error);
+                        showMessage('网络错误，请检查后端服务是否启动', 'error');
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                // 处理登录
+                const handleLogin = async () => {
+                    // 验证表单
+                    if (!validateLoginForm()) {
+                        return;
+                    }
+
+                    loading.value = true;
+                    clearLoginErrors();
+                    showMessage('', '');
+
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE_URL}/auth/login`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                email: loginForm.email.trim(),
+                                password: loginForm.password
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        // 检查响应结构：Result<LoginResponse>
+                        // data.success 表示 Result 层的成功状态
+                        // data.data 包含 LoginResponse，其中也有 success 字段
+                        if (data.success && data.data) {
+                            const responseData = data.data;
+                            if (responseData.success) {
+                                showMessage('登录成功！正在跳转到仪表板...', 'success');
+                                
+                                // 保存Token和用户信息到localStorage
+                                localStorage.setItem('token', responseData.token);
+                                localStorage.setItem('user', JSON.stringify(responseData.user));
+                                
+                                // 清除之前的跳转时间记录
+                                sessionStorage.removeItem('lastRedirectTime');
+                                
+                                // 立即跳转到仪表板页面（使用 replace 避免历史记录问题）
+                                isRedirecting.value = true;
+                                window.location.replace('/dashboard.html?showSelector=true');
+                            } else {
+                                showMessage(responseData.message || '登录失败', 'error');
+                            }
+                        } else {
+                            showMessage(data.message || '登录失败', 'error');
+                        }
+                    } catch (error) {
+                        console.error('登录错误:', error);
+                        showMessage('网络错误，请检查后端服务是否启动', 'error');
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                // 检查是否已登录
+                const checkSavedLogin = () => {
+                    // 如果正在跳转，不再执行
+                    if (isRedirecting.value) {
+                        return;
+                    }
+                    
+                    // 检查是否在短时间内重复调用（防止循环跳转）
+                    const lastRedirectTime = sessionStorage.getItem('lastRedirectTime');
+                    const now = Date.now();
+                    if (lastRedirectTime && (now - parseInt(lastRedirectTime)) < 2000) {
+                        console.log('检测到频繁跳转，停止执行');
+                        return;
+                    }
+                    
+                    const savedToken = localStorage.getItem('token');
+                    const savedUser = localStorage.getItem('user');
+                    
+                    if (savedToken && savedUser) {
+                        try {
+                            userInfo.value = JSON.parse(savedUser);
+                            token.value = savedToken;
+                            
+                            // 记录跳转时间
+                            sessionStorage.setItem('lastRedirectTime', now.toString());
+                            
+                            // 如果检测到已保存的登录信息，自动跳转到仪表板
+                            // 使用 replace 避免在历史记录中留下登录页
+                            isRedirecting.value = true;
+                            window.location.replace('/dashboard.html?showSelector=true');
+                        } catch (e) {
+                            console.error('解析保存的用户信息失败:', e);
+                            localStorage.removeItem('token');
+                            localStorage.removeItem('user');
+                            sessionStorage.removeItem('lastRedirectTime');
+                        }
+                    }
+                };
+
+                // 组件挂载时检查已保存的登录信息
+                onMounted(() => {
+                    checkSavedLogin();
+                });
+
+                // 返回模板需要的数据和方法
+                return {
+                    currentMode,
+                    loginForm,
+                    registerForm,
+                    loading,
+                    message,
+                    userInfo,
+                    token,
+                    errors,
+                    registerErrors,
+                    switchMode,
+                    handleLogin,
+                    handleRegister
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
+

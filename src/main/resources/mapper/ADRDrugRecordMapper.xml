@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.mapper.ADRDrugRecordMapper">
+
+    <!-- ADR用药记录结果映射 -->
+    <resultMap id="ADRDrugRecordResultMap" type="org.example.entity.ADR.ADRDrugRecord">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="adr_id" property="adrId" jdbcType="BIGINT"/>
+        <result column="medicine_id" property="medicineId" jdbcType="VARCHAR"/>
+        <result column="medicine_name" property="medicineName" jdbcType="VARCHAR"/>
+        <result column="active_ingredient" property="activeIngredient" jdbcType="VARCHAR"/>
+        <result column="total_dosage" property="totalDosage" jdbcType="DECIMAL"/>
+        <result column="total_dosage_unit" property="totalDosageUnit" jdbcType="VARCHAR"/>
+        <result column="begin_use" property="beginUse" jdbcType="TIMESTAMP"/>
+        <result column="last_use" property="lastUse" jdbcType="TIMESTAMP"/>
+        <result column="last_dosage" property="lastDosage" jdbcType="DECIMAL"/>
+        <result column="last_dosage_unit" property="lastDosageUnit" jdbcType="VARCHAR"/>
+        <result column="last_pre_dosage" property="lastPreDosage" jdbcType="DECIMAL"/>
+        <result column="dechallenge" property="dechallenge" jdbcType="VARCHAR"/>
+        <result column="rechallenge" property="rechallenge" jdbcType="VARCHAR"/>
+        <result column="freq" property="freq" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- ADR用药记录统计结果映射 -->
+    <resultMap id="StatisticsResultMap" type="org.example.entity.ADR.ADRDrugRecord">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="adr_id" property="adrId" jdbcType="BIGINT"/>
+        <result column="medicine_id" property="medicineId" jdbcType="VARCHAR"/>
+        <result column="medicine_name" property="medicineName" jdbcType="VARCHAR"/>
+        <result column="active_ingredient" property="activeIngredient" jdbcType="VARCHAR"/>
+        <result column="total_dosage" property="totalDosage" jdbcType="DECIMAL"/>
+        <result column="total_dosage_unit" property="totalDosageUnit" jdbcType="VARCHAR"/>
+        <result column="begin_use" property="beginUse" jdbcType="TIMESTAMP"/>
+        <result column="last_use" property="lastUse" jdbcType="TIMESTAMP"/>
+        <result column="last_dosage" property="lastDosage" jdbcType="DECIMAL"/>
+        <result column="last_dosage_unit" property="lastDosageUnit" jdbcType="VARCHAR"/>
+        <result column="last_pre_dosage" property="lastPreDosage" jdbcType="DECIMAL"/>
+        <result column="dechallenge" property="dechallenge" jdbcType="VARCHAR"/>
+        <result column="rechallenge" property="rechallenge" jdbcType="VARCHAR"/>
+        <result column="freq" property="freq" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 基础字段列表 -->
+    <sql id="Base_Column_List">
+        id, adr_id, medicine_id, medicine_name, active_ingredient,
+        total_dosage, total_dosage_unit, begin_use, last_use,
+        last_dosage, last_dosage_unit, last_pre_dosage,
+        dechallenge, rechallenge, freq, create_time, update_time
+    </sql>
+
+    <!-- 插入ADR用药记录 -->
+    <insert id="insert" parameterType="org.example.entity.ADR.ADRDrugRecord">
+        INSERT INTO MC_ADR_DRUG (
+            <include refid="Base_Column_List"/>
+        ) VALUES (
+            #{id,jdbcType=BIGINT}, #{adrId,jdbcType=BIGINT}, #{medicineId,jdbcType=VARCHAR}, 
+            #{medicineName,jdbcType=VARCHAR}, #{activeIngredient,jdbcType=VARCHAR},
+            #{totalDosage,jdbcType=DECIMAL}, #{totalDosageUnit,jdbcType=VARCHAR}, 
+            #{beginUse,jdbcType=TIMESTAMP}, #{lastUse,jdbcType=TIMESTAMP},
+            #{lastDosage,jdbcType=DECIMAL}, #{lastDosageUnit,jdbcType=VARCHAR}, 
+            #{lastPreDosage,jdbcType=DECIMAL},
+            #{dechallenge,jdbcType=VARCHAR}, #{rechallenge,jdbcType=VARCHAR}, 
+            #{freq,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP}, 
+            #{updateTime,jdbcType=TIMESTAMP}
+        )
+    </insert>
+
+    <!-- 批量插入ADR用药记录 -->
+    <insert id="batchInsert" parameterType="map">
+        INSERT INTO MC_ADR_DRUG (
+            id, adr_id, medicine_id, medicine_name, active_ingredient,
+            total_dosage, total_dosage_unit, begin_use, last_use,
+            last_dosage, last_dosage_unit, last_pre_dosage,
+            dechallenge, rechallenge, freq, create_time, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.id,jdbcType=BIGINT}, #{item.adrId,jdbcType=BIGINT}, 
+                #{item.medicineId,jdbcType=VARCHAR}, #{item.medicineName,jdbcType=VARCHAR}, 
+                #{item.activeIngredient,jdbcType=VARCHAR},
+                #{item.totalDosage,jdbcType=DECIMAL}, #{item.totalDosageUnit,jdbcType=VARCHAR}, 
+                #{item.beginUse,jdbcType=TIMESTAMP}, #{item.lastUse,jdbcType=TIMESTAMP},
+                #{item.lastDosage,jdbcType=DECIMAL}, #{item.lastDosageUnit,jdbcType=VARCHAR}, 
+                #{item.lastPreDosage,jdbcType=DECIMAL},
+                #{item.dechallenge,jdbcType=VARCHAR}, #{item.rechallenge,jdbcType=VARCHAR}, 
+                #{item.freq,jdbcType=VARCHAR}, 
+                #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateTime,jdbcType=TIMESTAMP}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 更新语句 -->
+    <update id="update" parameterType="org.example.entity.ADR.ADRDrugRecord">
+        UPDATE MC_ADR_DRUG
+        <set>
+            <if test="adrId != null">adr_id = #{adrId,jdbcType=BIGINT},</if>
+            <if test="medicineId != null">medicine_id = #{medicineId,jdbcType=VARCHAR},</if>
+            <if test="medicineName != null">medicine_name = #{medicineName,jdbcType=VARCHAR},</if>
+            <if test="activeIngredient != null">active_ingredient = #{activeIngredient,jdbcType=VARCHAR},</if>
+            <if test="totalDosage != null">total_dosage = #{totalDosage,jdbcType=DECIMAL},</if>
+            <if test="totalDosageUnit != null">total_dosage_unit = #{totalDosageUnit,jdbcType=VARCHAR},</if>
+            <if test="beginUse != null">begin_use = #{beginUse,jdbcType=TIMESTAMP},</if>
+            <if test="lastUse != null">last_use = #{lastUse,jdbcType=TIMESTAMP},</if>
+            <if test="lastDosage != null">last_dosage = #{lastDosage,jdbcType=DECIMAL},</if>
+            <if test="lastDosageUnit != null">last_dosage_unit = #{lastDosageUnit,jdbcType=VARCHAR},</if>
+            <if test="lastPreDosage != null">last_pre_dosage = #{lastPreDosage,jdbcType=DECIMAL},</if>
+            <if test="dechallenge != null">dechallenge = #{dechallenge,jdbcType=VARCHAR},</if>
+            <if test="rechallenge != null">rechallenge = #{rechallenge,jdbcType=VARCHAR},</if>
+            <if test="freq != null">freq = #{freq,jdbcType=VARCHAR},</if>
+            <if test="updateTime != null">update_time = #{updateTime,jdbcType=TIMESTAMP}</if>
+        </set>
+        WHERE id = #{id,jdbcType=BIGINT}
+    </update>
+
+    <!-- 查询所有记录 -->
+    <select id="findAll" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据ID查询记录 -->
+    <select id="findById" parameterType="long" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE id = #{id}
+    </select>
+
+    <!-- 根据ADR ID查询记录 -->
+    <select id="findByAdrId" parameterType="java.lang.Long" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE adr_id = #{adrId,jdbcType=BIGINT}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据药品ID查询记录 -->
+    <select id="findByMedicineId" parameterType="string" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE medicine_id = #{medicineId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据药品名称查询记录 -->
+    <select id="findByMedicineName" parameterType="string" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE medicine_name LIKE CONCAT('%', #{medicineName}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据用药频率查询记录 -->
+    <select id="findByFrequency" parameterType="string" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE freq = #{freq}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据开始用药时间范围查询 -->
+    <select id="findByBeginUseBetween" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE begin_use BETWEEN #{startDate} AND #{endDate}
+        ORDER BY begin_use DESC
+    </select>
+
+    <!-- 根据最后用药时间范围查询 -->
+    <select id="findByLastUseBetween" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE last_use BETWEEN #{startDate} AND #{endDate}
+        ORDER BY last_use DESC
+    </select>
+
+    <!-- 查询指定ADR记录中用量最大的用药记录 -->
+    <select id="findByAdrIdOrderByTotalDosageDesc" parameterType="long" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE adr_id = #{adrId}
+        ORDER BY total_dosage DESC
+    </select>
+
+    <!-- 查询用药时间最长的用药记录 -->
+    <select id="findByDurationDesc" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        ORDER BY DATEDIFF(last_use, begin_use) DESC
+    </select>
+
+    <!-- 查询正在用药的记录 -->
+    <select id="findCurrentlyUsing" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE begin_use &lt;= NOW() AND (last_use IS NULL OR last_use &gt;= NOW())
+        ORDER BY begin_use DESC
+    </select>
+
+    <!-- 查询已停止用药的记录 -->
+    <select id="findStoppedUsing" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE last_use IS NOT NULL AND last_use &lt; NOW()
+        ORDER BY last_use DESC
+    </select>
+
+    <!-- 根据ADR ID和药品ID集合查询记录 -->
+    <select id="findByAdrIdAndMedicineIds" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE adr_id = #{adrId} AND medicine_id IN
+        <foreach collection="medicineIds" item="medicineId" open="(" separator="," close=")">
+            #{medicineId}
+        </foreach>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据ADR ID和药品名称集合查询记录（用于containNames方法） -->
+    <select id="findByAdrIdAndDrugNames" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        WHERE adr_id = #{adrId} AND (
+        <foreach collection="drugNames" item="drugName" separator=" OR ">
+            (medicine_name LIKE CONCAT('%', #{drugName}, '%') OR
+            medicine_id LIKE CONCAT('%', #{drugName}, '%'))
+        </foreach>
+        )
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 统计不同去激发反应的用药记录数量 -->
+    <select id="countByDechallenge" resultType="map">
+        SELECT dechallenge as "dechallenge", COUNT(*) as "count"
+        FROM MC_ADR_DRUG
+        GROUP BY dechallenge
+        ORDER BY count DESC
+    </select>
+
+    <!-- 统计不同再激发反应的用药记录数量 -->
+    <select id="countByRechallenge" resultType="map">
+        SELECT rechallenge as "rechallenge", COUNT(*) as "count"
+        FROM MC_ADR_DRUG
+        GROUP BY rechallenge
+        ORDER BY count DESC
+    </select>
+
+    <!-- 获取用药记录统计信息 -->
+    <select id="getStatistics" resultMap="StatisticsResultMap">
+        SELECT 
+            COUNT(*) as "id",
+            COUNT(DISTINCT adr_id) as "adrId",
+            COUNT(DISTINCT medicine_id) as "medicineId",
+            COUNT(CASE WHEN last_use IS NULL OR last_use >= NOW() THEN 1 END) as "totalDosage",
+            MAX(update_time) as "updateTime"
+        FROM MC_ADR_DRUG
+    </select>
+
+    <!-- 删除语句 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM MC_ADR_DRUG WHERE id = #{id}
+    </delete>
+
+    <!-- 根据ADR ID删除用药记录 -->
+    <delete id="deleteByAdrId" parameterType="long">
+        DELETE FROM MC_ADR_DRUG WHERE adr_id = #{adrId}
+    </delete>
+
+    <!-- 根据药品ID删除用药记录 -->
+    <delete id="deleteByMedicineId" parameterType="string">
+        DELETE FROM MC_ADR_DRUG WHERE medicine_id = #{medicineId}
+    </delete>
+
+    <!-- 根据时间范围批量删除用药记录 -->
+    <delete id="deleteByTimeRange">
+        DELETE FROM MC_ADR_DRUG 
+        WHERE (begin_use BETWEEN #{startDate} AND #{endDate}) 
+        OR (last_use BETWEEN #{startDate} AND #{endDate})
+    </delete>
+
+    <!-- 查找最近添加的用药记录 -->
+    <select id="findRecentRecords" parameterType="int" resultMap="ADRDrugRecordResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 批量检查用药记录是否存在（根据adrId和medicineId组合） -->
+    <select id="existsByDrugRecords" resultType="long">
+        SELECT id FROM MC_ADR_DRUG
+        WHERE (adr_id, medicine_id) IN
+        <foreach collection="records" item="record" open="(" separator="," close=")">
+            (#{record.adrId}, #{record.medicineId})
+        </foreach>
+    </select>
+
+    <!-- 批量检查adrId和medicineId组合是否存在 -->
+    <select id="existsByAdrIdAndMedicineIds" resultType="string">
+        SELECT CONCAT(adr_id, '|', medicine_id) as combo 
+        FROM MC_ADR_DRUG
+        WHERE adr_id = #{adrId} AND medicine_id IN
+        <foreach collection="medicineIds" item="medicineId" open="(" separator="," close=")">
+            #{medicineId}
+        </foreach>
+    </select>
+
+    <!-- 根据adrId检查是否存在用药记录 -->
+    <select id="existsByAdrId" resultType="long">
+        SELECT id FROM MC_ADR_DRUG
+        WHERE adr_id = #{adrId}
+    </select>
+
+    <!-- 分页查询用药记录（支持关键词搜索、日期范围、排序） -->
+    <select id="findPage" resultMap="ADRDrugRecordResultMap">
+        SELECT d.<include refid="Base_Column_List"/>
+        FROM MC_ADR_DRUG d
+        <if test="keyword != null and keyword != ''">
+            LEFT JOIN MC_ADR a ON d.adr_id = a.id
+        </if>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    d.medicine_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR CAST(a.patient_id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="startDate != null">
+                AND d.begin_use &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND d.begin_use &lt;= #{endDate}
+            </if>
+        </where>
+        <choose>
+            <when test="sortField != null and sortField == 'adr_id' and sortOrder != null and sortOrder != ''">
+                ORDER BY d.adr_id ${sortOrder}
+            </when>
+            <when test="sortField != null and sortField == 'begin_use' and sortOrder != null and sortOrder != ''">
+                ORDER BY d.begin_use ${sortOrder}
+            </when>
+            <otherwise>
+                ORDER BY d.create_time DESC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计符合条件的用药记录总数（用于分页） -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM MC_ADR_DRUG d
+        <if test="keyword != null and keyword != ''">
+            LEFT JOIN MC_ADR a ON d.adr_id = a.id
+        </if>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    d.medicine_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR CAST(a.patient_id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="startDate != null">
+                AND d.begin_use &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND d.begin_use &lt;= #{endDate}
+            </if>
+        </where>
+    </select>
+
+</mapper>

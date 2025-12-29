@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>药品-不良反应阳性判定结果</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/ant-design-vue@4.0.0/dist/reset.css" rel="stylesheet">
+    <style>
+        /* 基础样式重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+
+        /* 主容器样式 */
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 250px;
+            background-color: #001529;
+            color: #fff;
+            padding: 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 10px;
+        }
+
+        .sidebar-nav a {
+            color: #fff;
+            text-decoration: none;
+            display: block;
+            padding: 10px 15px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .sidebar-nav a:hover {
+            background-color: #1890ff;
+        }
+
+        /* 主内容区域样式 */
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            padding: 20px;
+        }
+
+        /* 页面头部样式 */
+        .header {
+            background-color: #fff;
+            padding: 16px 24px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #333;
+        }
+
+        /* 内容区域样式 */
+        .content {
+            background-color: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 搜索和过滤区域样式 */
+        .search-filter-section {
+            margin-bottom: 20px;
+            padding: 16px;
+            background-color: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .search-filter-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            align-items: flex-end;
+        }
+
+        .search-filter-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-item label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .form-item input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-item input[type="text"]:focus {
+            outline: none;
+            border-color: #1890ff;
+        }
+
+        /* 表格样式 */
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        th {
+            background-color: #fafafa;
+            font-weight: 500;
+            color: #333;
+        }
+
+        tr:hover {
+            background-color: #fafafa;
+        }
+
+        /* 分页控制样式 */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+        }
+
+        .pagination-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pagination-controls button {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            background-color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .pagination-controls button:hover:not(:disabled) {
+            border-color: #1890ff;
+            color: #1890ff;
+        }
+
+        .pagination-controls button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-controls .page-input {
+            width: 50px;
+            text-align: center;
+            padding: 4px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: #1890ff;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background-color: #40a9ff;
+        }
+
+        /* 加载状态样式 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 16px;
+            color: #1890ff;
+        }
+
+        /* 消息提示样式 */
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 12px 20px;
+            border-radius: 4px;
+            color: white;
+            font-size: 14px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            min-width: 200px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .message.show {
+            opacity: 1;
+        }
+        
+        .message.success {
+            background-color: #52c41a;
+        }
+        
+        .message.error {
+            background-color: #ff4d4f;
+        }
+        
+        .message.warning {
+            background-color: #faad14;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 主容器 -->
+        <div class="dashboard-layout">
+            <!-- 侧边栏 -->
+            <aside class="sidebar">
+                <h2>不良反应监测系统</h2>
+                <ul class="sidebar-nav">
+                    <li><a href="#">阳性判定结果</a></li>
+                    <li><a href="entity-table.html?type=adr">不良反应记录</a></li>
+                    <li><a href="entity-table.html?type=adr-drug">药物记录</a></li>
+                    <li><a href="entity-table.html?type=adr-reaction">不良反应类型</a></li>
+                </ul>
+            </aside>
+
+            <!-- 主内容区域 -->
+            <main class="main-content">
+                <!-- 页面头部 -->
+                <header class="header">
+                    <h1>药品-不良反应阳性判定结果</h1>
+                </header>
+
+                <!-- 主要内容 -->
+                <div class="content">
+                    <!-- 搜索和过滤 -->
+                    <div class="search-filter-section">
+                        <div class="search-filter-row">
+                            <div class="form-item">
+                                <label for="drugName">药品名称</label>
+                                <input type="text" id="drugName" v-model="drugName" placeholder="输入药品名称">
+                            </div>
+                            <div class="form-item">
+                                <label for="reactionName">不良反应名称</label>
+                                <input type="text" id="reactionName" v-model="reactionName" placeholder="输入不良反应名称">
+                            </div>
+                            <div class="form-item">
+                                <label>&nbsp;</label>
+                                <button class="btn btn-primary" @click="search">搜索</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 表格数据 -->
+                    <div class="table-container" v-if="!loading">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th v-for="column in tableColumns" :key="column.key">
+                                        {{ column.title }}
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="row in tableData" :key="row.id">
+                                    <td v-for="column in tableColumns" :key="column.key">
+                                        {{ getCellValue(row, column) }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 加载状态 -->
+                    <div class="loading" v-else>
+                        加载中...
+                    </div>
+
+                    <!-- 分页控制 -->
+                    <div class="pagination" v-if="!loading && total > 0">
+                        <div class="pagination-info">
+                            共 {{ total }} 条记录，第 {{ currentPage }}/{{ totalPages }} 页
+                        </div>
+                        <div class="pagination-controls">
+                            <button @click="goToPage(1)" :disabled="currentPage === 1">首页</button>
+                            <button @click="goToPage(currentPage - 1)" :disabled="currentPage === 1">上一页</button>
+                            <input type="number" class="page-input" v-model="pageInput" min="1" :max="totalPages">
+                            <button @click="goToPage(parseInt(pageInput))" :disabled="isInvalidPage">跳转</button>
+                            <button @click="goToPage(currentPage + 1)" :disabled="currentPage === totalPages">下一页</button>
+                            <button @click="goToPage(totalPages)" :disabled="currentPage === totalPages">末页</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- 消息提示 -->
+        <div class="message" :class="[message.type, { show: message.show }]">{{ message.text }}</div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted, watch } = Vue;
+        const API_BASE_URL = '/api'; // 实际项目中根据配置设置
+
+        createApp({
+            setup() {
+                // 表格数据和配置
+                const tableData = ref([]);
+                const tableColumns = ref([
+                    { key: 'id', title: 'ID' },
+                    { key: 'drugName', title: '药品名称' },
+                    { key: 'reactionName', title: '不良反应名称' },
+                    { key: 'positiveScore', title: '阳性得分' },
+                    { key: 'isPositive', title: '是否阳性' },
+                    { key: 'algorithmType', title: '算法类型' },
+                    { key: 'support', title: '支持度' },
+                    { key: 'confidence', title: '置信度' },
+                    { key: 'lift', title: '提升度' },
+                    { key: 'decisionTime', title: '判定时间' }
+                ]);
+                
+                // 分页相关
+                const currentPage = ref(1);
+                const pageSize = ref(10);
+                const pageInput = ref(1);
+                const total = ref(0);
+                const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
+                const isInvalidPage = computed(() => isNaN(parseInt(pageInput.value)) || parseInt(pageInput.value) < 1 || parseInt(pageInput.value) > totalPages.value);
+                
+                // 搜索条件
+                const drugName = ref('');
+                const reactionName = ref('');
+                
+                // 状态
+                const loading = ref(false);
+                const message = ref({
+                    show: false,
+                    text: '',
+                    type: 'success'
+                });
+
+                // 显示消息
+                const showMessage = (text, type = 'success') => {
+                    message.value = {
+                        show: true,
+                        text,
+                        type
+                    };
+                    setTimeout(() => {
+                        message.value.show = false;
+                    }, 3000);
+                };
+
+                // 带认证的fetch请求
+                const fetchWithAuth = async (url, options = {}) => {
+                    const headers = {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    };
+
+                    // 从localStorage或cookie获取token
+                    let token = localStorage.getItem('token');
+                    if (!token) {
+                        const cookieValue = document.cookie
+                            .split('; ')    
+                            .find(row => row.startsWith('token='))
+                            ?.split('=')[1];
+                        if (cookieValue) {
+                            token = decodeURIComponent(cookieValue);
+                        }
+                    }
+                    
+                    if (token) {
+                        headers['Authorization'] = `Bearer ${token}`;
+                    }
+
+                    const config = {
+                        ...options,
+                        headers
+                    };
+
+                    try {
+                        return await fetch(url, config);
+                    } catch (error) {
+                        console.error('Fetch请求异常:', error);
+                        showMessage('网络请求失败，请检查网络连接', 'error');
+                        return { ok: false, status: 0, statusText: error.message, error: error };
+                    }
+                };
+
+                // 加载表格数据
+                const loadTableData = async (page = 1, size = 10, drug = '', reaction = '') => {
+                    loading.value = true;
+                    
+                    try {
+                        // 构建查询参数
+                        const params = new URLSearchParams({
+                            page: page,
+                            pageSize: size
+                        });
+                        
+                        if (drug) {
+                            params.append('drugName', drug);
+                        }
+                        if (reaction) {
+                            params.append('reactionName', reaction);
+                        }
+                        
+                        // 构建API URL
+                        const apiUrl = `${API_BASE_URL}/adr-positive/page?${params.toString()}`;
+                        
+                        // 调用API获取数据
+                        const response = await fetchWithAuth(apiUrl);
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            
+                            // 检查返回格式
+                            let resultData = data;
+                            if (data.success !== undefined) {
+                                resultData = data.data;
+                            }
+                            
+                            // 更新表格数据
+                            tableData.value = resultData?.data || resultData?.records || resultData?.content || [];
+                            total.value = resultData.total || tableData.value.length;
+                            currentPage.value = resultData.page || resultData.current || page;
+                            pageInput.value = currentPage.value;
+                        } else {
+                            console.error(`API调用失败: ${response.status} ${response.statusText}`);
+                            showMessage('加载数据失败，请稍后重试', 'error');
+                        }
+                    } catch (error) {
+                        console.error('加载数据过程发生异常:', error);
+                        showMessage('加载数据失败，请稍后重试', 'error');
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                // 获取单元格值
+                const getCellValue = (row, column) => {
+                    const value = row[column.key];
+                    
+                    if (value === null || value === undefined) {
+                        return '-';
+                    }
+                    
+                    // 处理日期类型
+                    if (typeof value === 'string' && value.includes('T')) {
+                        try {
+                            const date = new Date(value);
+                            return date.toLocaleString();
+                        } catch (e) {
+                            return value;
+                        }
+                    }
+                    
+                    // 处理布尔类型
+                    if (typeof value === 'boolean') {
+                        return value ? '是' : '否';
+                    }
+                    
+                    return value;
+                };
+
+                // 搜索
+                const search = () => {
+                    currentPage.value = 1;
+                    pageInput.value = 1;
+                    loadTableData(currentPage.value, pageSize.value, drugName.value, reactionName.value);
+                };
+
+                // 跳转到指定页
+                const goToPage = (page) => {
+                    if (page >= 1 && page <= totalPages.value) {
+                        currentPage.value = page;
+                        pageInput.value = page;
+                        loadTableData(page, pageSize.value, drugName.value, reactionName.value);
+                    }
+                };
+
+                // 组件挂载时加载数据
+                onMounted(() => {
+                    loadTableData();
+                });
+
+                return {
+                    // 表格数据和配置
+                    tableData,
+                    tableColumns,
+                    
+                    // 分页相关
+                    currentPage,
+                    pageSize,
+                    pageInput,
+                    total,
+                    totalPages,
+                    isInvalidPage,
+                    
+                    // 搜索条件
+                    drugName,
+                    reactionName,
+                    
+                    // 状态
+                    loading,
+                    message,
+                    
+                    // 方法
+                    showMessage,
+                    fetchWithAuth,
+                    loadTableData,
+                    getCellValue,
+                    search,
+                    goToPage
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

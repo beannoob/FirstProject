@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.UserMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="UserResultMap" type="org.example.entity.User">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="email" column="email"/>
+        <result property="phone" column="phone"/>
+        <result property="password" column="password"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="deleted" column="deleted"/>
+
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, name, email, password, created_at, updated_at, deleted
+    </sql>
+
+    <!-- 查询所有用户（不包括已删除的） -->
+    <select id="findAll" resultMap="UserResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM users
+        WHERE deleted = FALSE
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据 ID 查询用户 -->
+    <select id="findById" parameterType="Long" resultMap="UserResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM users
+        WHERE id = #{id} AND deleted = FALSE
+    </select>
+
+    <!-- 根据邮箱查询用户 -->
+    <select id="findByEmail" parameterType="String" resultMap="UserResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM users
+        WHERE email = #{email} AND deleted = FALSE
+    </select>
+
+
+    <!-- 插入新用户 -->
+    <insert id="insert" parameterType="org.example.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (name, email, password, created_at, updated_at, deleted)
+        VALUES (#{name}, #{email}, #{password}, #{createdAt}, #{updatedAt}, #{deleted})
+    </insert>
+
+    <!-- 更新用户信息 -->
+    <update id="update" parameterType="org.example.entity.User">
+        UPDATE users
+        SET name = #{name},
+            email = #{email},
+            password = #{password},
+            updated_at = #{updatedAt}
+        WHERE id = #{id} AND deleted = FALSE
+    </update>
+
+    <!-- 根据 ID 逻辑删除用户 -->
+    <update id="deleteById" parameterType="Long">
+        UPDATE users
+        SET deleted = TRUE, updated_at = NOW()
+        WHERE id = #{id} AND deleted = FALSE
+    </update>
+
+    <!-- 物理删除用户（谨慎使用） -->
+    <delete id="deleteByIdPermanently" parameterType="Long">
+        DELETE FROM users
+        WHERE id = #{id}
+    </delete>
+
+    <!-- 批量插入用户数据 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO users (name, email, password, created_at, updated_at, deleted)
+        VALUES
+        <foreach collection="records" item="user" separator=",">
+            (#{user.name}, #{user.email}, #{user.password}, 
+             #{user.createdAt}, #{user.updatedAt}, #{user.deleted})
+        </foreach>
+    </insert>
+
+    <!-- 分页查询用户（支持关键词搜索、排序） -->
+    <select id="findPage" resultMap="UserResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM users
+        <where>
+            deleted = FALSE
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    name LIKE CONCAT('%', #{keyword}, '%')
+                    OR email LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        <choose>
+            <when test="sortField != null and sortField == 'id' and sortOrder != null and sortOrder != ''">
+                ORDER BY id ${sortOrder}
+            </when>
+            <when test="sortField != null and sortField == 'created_at' and sortOrder != null and sortOrder != ''">
+                ORDER BY created_at ${sortOrder}
+            </when>
+            <otherwise>
+                ORDER BY created_at DESC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计符合条件的用户总数（用于分页） -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM users
+        <where>
+            deleted = FALSE
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    name LIKE CONCAT('%', #{keyword}, '%')
+                    OR email LIKE CONCAT('%', #{keyword}, '%')
+                    OR phone LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+    </select>
+
+</mapper>
+

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.mapper.ADRDrugReactionStatisticsMapper">
+
+    <!-- 药品-不良反应关联统计结果映射 -->
+    <resultMap id="ADRDrugReactionStatisticsResultMap" type="org.example.entity.ADR.ADRDrugReactionStatistics">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="medicine_name" property="medicineName" jdbcType="VARCHAR"/>
+        <result column="reaction_name" property="reactionName" jdbcType="VARCHAR"/>
+        <result column="total_count" property="totalCount" jdbcType="INTEGER"/>
+        <result column="male_count" property="maleCount" jdbcType="INTEGER"/>
+        <result column="female_count" property="femaleCount" jdbcType="INTEGER"/>
+        <result column="child_count" property="childCount" jdbcType="INTEGER"/>
+        <result column="youth_count" property="youthCount" jdbcType="INTEGER"/>
+        <result column="middle_count" property="middleCount" jdbcType="INTEGER"/>
+        <result column="elderly_count" property="elderlyCount" jdbcType="INTEGER"/>
+        <result column="last_update_time" property="lastUpdateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 基础字段列表 -->
+    <sql id="Base_Column_List">
+        id, medicine_name, reaction_name, total_count, male_count, female_count,
+        child_count, youth_count, middle_count, elderly_count, last_update_time
+    </sql>
+
+    <!-- 查询所有药品-不良反应关联统计数据 -->
+    <select id="findAll" resultMap="ADRDrugReactionStatisticsResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM mc_adr_drug_reaction_statistics
+        ORDER BY total_count DESC
+    </select>
+
+    <!-- 根据药品名称查询统计数据 -->
+    <select id="findByMedicineName" parameterType="java.lang.String" resultMap="ADRDrugReactionStatisticsResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM mc_adr_drug_reaction_statistics
+        WHERE medicine_name = #{medicineName,jdbcType=VARCHAR}
+        ORDER BY total_count DESC
+    </select>
+
+    <!-- 根据不良反应名称查询统计数据 -->
+    <select id="findByReactionName" parameterType="java.lang.String" resultMap="ADRDrugReactionStatisticsResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM mc_adr_drug_reaction_statistics
+        WHERE reaction_name = #{reactionName,jdbcType=VARCHAR}
+        ORDER BY total_count DESC
+    </select>
+
+    <!-- 清空统计表 -->
+    <update id="truncateTable">
+        TRUNCATE TABLE mc_adr_drug_reaction_statistics
+    </update>
+
+    <!-- 使用SQL直接生成药品-不良反应关联统计数据（逐个字段统计版本） -->
+    <insert id="generateStatisticsBySql">
+        INSERT INTO mc_adr_drug_reaction_statistics (
+            medicine_name, 
+            reaction_name, 
+            total_count, 
+            male_count, 
+            female_count, 
+            child_count, 
+            youth_count, 
+            middle_count, 
+            elderly_count, 
+            last_update_time
+        )
+        SELECT 
+            -- 基础信息
+            mc_adr_drug.medicine_name as medicine_name,
+            mc_adr_reaction.adr_type_name as reaction_name,
+            
+            -- 统计总次数：按药品-不良反应组合分组的唯一ADR记录数
+            COUNT(DISTINCT mc_adr.id) as total_count,
+            
+            -- 统计男性患者数量：使用COUNT(DISTINCT CASE...)确保每个ADR报告只计数一次
+            COUNT(DISTINCT CASE 
+                WHEN mc_adr.patient_gender IN ('男', 'male') THEN mc_adr.id 
+                ELSE NULL 
+            END) as male_count,
+            
+            -- 统计女性患者数量
+            COUNT(DISTINCT CASE 
+                WHEN mc_adr.patient_gender IN ('女', 'female') THEN mc_adr.id 
+                ELSE NULL 
+            END) as female_count,
+            
+            -- 统计儿童患者数量（0-14岁）
+            COUNT(DISTINCT CASE 
+                WHEN TIMESTAMPDIFF(YEAR, mc_adr.patient_birth, CURRENT_DATE()) BETWEEN 0 AND 14 THEN mc_adr.id 
+                ELSE NULL 
+            END) as child_count,
+            
+            -- 统计青年患者数量（15-34岁）
+            COUNT(DISTINCT CASE 
+                WHEN TIMESTAMPDIFF(YEAR, mc_adr.patient_birth, CURRENT_DATE()) BETWEEN 15 AND 34 THEN mc_adr.id 
+                ELSE NULL 
+            END) as youth_count,
+            
+            -- 统计中年患者数量（35-59岁）
+            COUNT(DISTINCT CASE 
+                WHEN TIMESTAMPDIFF(YEAR, mc_adr.patient_birth, CURRENT_DATE()) BETWEEN 35 AND 59 THEN mc_adr.id 
+                ELSE NULL 
+            END) as middle_count,
+            
+            -- 统计老年患者数量（60岁以上）
+            COUNT(DISTINCT CASE 
+                WHEN TIMESTAMPDIFF(YEAR, mc_adr.patient_birth, CURRENT_DATE()) >= 60 THEN mc_adr.id 
+                ELSE NULL 
+            END) as elderly_count,
+            
+            -- 设置最后更新时间
+            NOW() as last_update_time
+        
+        -- 表连接：ADR记录与药品记录关联
+        FROM mc_adr
+        JOIN mc_adr_drug ON mc_adr.id = mc_adr_drug.adr_id
+        -- 表连接：ADR记录与不良反应记录关联
+        JOIN mc_adr_reaction ON mc_adr.id = mc_adr_reaction.adr_id
+        
+        -- 过滤条件：只统计有效数据
+        WHERE mc_adr_drug.medicine_name IS NOT NULL AND mc_adr_drug.medicine_name != ''
+        AND mc_adr_reaction.adr_type_name IS NOT NULL AND mc_adr_reaction.adr_type_name != ''
+        
+        -- 分组条件：按药品名称和不良反应名称分组统计
+        GROUP BY mc_adr_drug.medicine_name, mc_adr_reaction.adr_type_name
+    </insert>
+    
+    <!-- 查询排名前5的药品-不良反应关联统计 -->
+    <select id="findTop5ByTotalCountDesc" resultType="org.example.entity.ADR.ADRDrugReactionStatistics">
+        SELECT 
+            id, 
+            medicine_name, 
+            reaction_name, 
+            total_count, 
+            male_count, 
+            female_count, 
+            child_count, 
+            youth_count, 
+            middle_count, 
+            elderly_count, 
+            last_update_time
+        FROM mc_adr_drug_reaction_statistics
+        ORDER BY total_count DESC
+        LIMIT 5
+    </select>
+</mapper>

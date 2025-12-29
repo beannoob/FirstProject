@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实体表格 - 不良反应监测系统</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/ant-design-vue@4.0.0/dist/reset.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* 基础样式重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+
+        /* 主容器样式 */
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 250px;
+            background-color: #001529;
+            color: #fff;
+            padding: 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 10px;
+        }
+
+        .sidebar-nav a {
+            color: #fff;
+            text-decoration: none;
+            display: block;
+            padding: 10px 15px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .sidebar-nav a:hover {
+            background-color: #1890ff;
+        }
+
+        /* 主内容区域样式 */
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            padding: 20px;
+        }
+
+        /* 页面头部样式 */
+        .header {
+            background-color: #fff;
+            padding: 16px 24px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #333;
+        }
+
+        /* 用户信息卡片样式 */
+        .user-info-card {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .user-info-card .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #1890ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            margin-right: 8px;
+        }
+
+        .user-info-card .user-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-info-card .user-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .user-info-card .user-role {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* 内容区域样式 */
+        .content {
+            background-color: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 搜索和过滤区域样式 */
+        .search-filter-section {
+            margin-bottom: 20px;
+            padding: 16px;
+            background-color: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .search-filter-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            align-items: flex-end;
+        }
+
+        .search-filter-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-item label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .form-item input[type="text"],
+        .form-item input[type="date"] {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-item input[type="text"]:focus,
+        .form-item input[type="date"]:focus {
+            outline: none;
+            border-color: #1890ff;
+        }
+
+        /* 表格样式 */
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        th {
+            background-color: #fafafa;
+            font-weight: 500;
+            color: #333;
+        }
+
+        tr:hover {
+            background-color: #fafafa;
+        }
+
+        /* 分页控制样式 */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+        }
+
+        .pagination-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pagination-controls button {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            background-color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .pagination-controls button:hover:not(:disabled) {
+            border-color: #1890ff;
+            color: #1890ff;
+        }
+
+        .pagination-controls button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-controls .page-input {
+            width: 50px;
+            text-align: center;
+            padding: 4px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: #1890ff;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background-color: #40a9ff;
+        }
+
+        .btn-secondary {
+            background-color: #f5f5f5;
+            color: #333;
+            border: 1px solid #d9d9d9;
+        }
+
+        .btn-secondary:hover {
+            border-color: #1890ff;
+            color: #1890ff;
+        }
+
+        /* 加载状态样式 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 16px;
+            color: #1890ff;
+        }
+
+        /* 空状态样式 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        /* 消息提示样式 */
+        .message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            border-radius: 4px;
+            color: #fff;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .message.success {
+            background-color: #52c41a;
+        }
+
+        .message.error {
+            background-color: #f5222d;
+        }
+
+        .message.show {
+            opacity: 1;
+        }
+
+        /* 操作按钮样式 */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-buttons button {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .btn-view {
+            background-color: #1890ff;
+            color: #fff;
+        }
+
+        .btn-view:hover {
+            background-color: #40a9ff;
+        }
+
+        .btn-edit {
+            background-color: #faad14;
+            color: #fff;
+        }
+
+        .btn-edit:hover {
+            background-color: #ffc53d;
+        }
+
+        .btn-delete {
+            background-color: #f5222d;
+            color: #fff;
+        }
+
+        .btn-delete:hover {
+            background-color: #ff4d4f;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <h2>不良反应监测系统</h2>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html">首页</a></li>
+                <li><a href="#" @click.prevent="navigateToEntity('users')">用户管理</a></li>
+                <li><a href="#" @click.prevent="navigateToEntity('adr')">不良反应记录</a></li>
+                <li><a href="#" @click.prevent="navigateToEntity('adr-drug')">药物记录</a></li>
+                <li><a href="#" @click.prevent="navigateToEntity('adr-reaction')">不良反应类型</a></li>
+            </ul>
+        </aside>
+
+        <!-- 主内容区域 -->
+        <main class="main-content">
+            <!-- 页面头部 -->
+            <header class="header">
+                <h1>{{ entityTitle }}</h1>
+                <div class="user-info-card">
+                    <div class="avatar">{{ user.avatar }}</div>
+                    <div class="user-details">
+                        <div class="user-name">{{ user.name }}</div>
+                        <div class="user-role">{{ user.role }}</div>
+                    </div>
+                    <button class="btn btn-secondary" style="margin-left: 16px;" @click="logout">退出</button>
+                </div>
+            </header>
+
+            <!-- 内容区域 -->
+        <div class="content">
+            <!-- 统计图表区域 -->
+            <div class="statistics-section" v-if="entityType === 'adr'" style="margin-bottom: 30px;">
+                <h2 style="margin-bottom: 20px; font-size: 20px; color: #333;">统计分析</h2>
+                
+                <!-- 月度不良反应总次数折线图 -->
+                <div class="chart-container" style="width: 100%; height: 400px; margin-bottom: 30px;">
+                    <h3 style="margin-bottom: 15px; font-size: 16px; color: #666;">月度不良反应总次数</h3>
+                    <canvas id="monthlyStatisticsChart"></canvas>
+                </div>
+                
+                <!-- 药品-不良反应关联排名前5直方图 -->
+                <div class="chart-container" style="width: 100%; height: 400px;">
+                    <h3 style="margin-bottom: 15px; font-size: 16px; color: #666;">药品-不良反应关联排名前5</h3>
+                    <canvas id="drugReactionChart"></canvas>
+                </div>
+            </div>
+                <!-- 搜索和过滤区域 -->
+                <div class="search-filter-section">
+                    <div class="search-filter-row">
+                        <div class="form-item" style="flex: 1;">
+                            <label for="searchKeyword">关键词搜索</label>
+                            <input type="text" id="searchKeyword" v-model="searchKeyword" placeholder="请输入关键词" @keyup.enter="search">
+                        </div>
+                        <div class="form-item">
+                            <label for="startDate">开始日期</label>
+                            <input type="date" id="startDate" v-model="startDate">
+                        </div>
+                        <div class="form-item">
+                            <label for="endDate">结束日期</label>
+                            <input type="date" id="endDate" v-model="endDate">
+                        </div>
+                    </div>
+                    <div class="search-filter-row">
+                        <button class="btn btn-primary" @click="search">搜索</button>
+                        <button class="btn btn-secondary" @click="resetFilters">重置</button>
+                    </div>
+                </div>
+
+                <!-- 表格容器 -->
+                <div class="table-container" v-if="!loading">
+                    <table v-if="tableData.length > 0">
+                        <thead>
+                            <tr>
+                                <th v-for="column in tableColumns" :key="column.key">{{ column.title }}</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(row, index) in tableData" :key="index">
+                                <td v-for="column in tableColumns" :key="column.key">{{ getCellValue(row, column) }}</td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn-view" @click="viewDetail(row)">查看</button>
+                                        <button class="btn-edit" @click="editItem(row)">编辑</button>
+                                        <button class="btn-delete" @click="deleteItem(row)">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty-state" v-else>
+                        <p>暂无数据</p>
+                    </div>
+                </div>
+
+                <!-- 加载状态 -->
+                <div class="loading" v-if="loading">
+                    加载中...
+                </div>
+
+                <!-- 分页控制 -->
+                <div class="pagination" v-if="!loading && total > 0">
+                    <div class="pagination-info">
+                        共 {{ total }} 条记录，第 {{ currentPage }} / {{ totalPages }} 页
+                    </div>
+                    <div class="pagination-controls">
+                        <button @click="changePage(1)" :disabled="currentPage === 1">首页</button>
+                        <button @click="changePage(currentPage - 1)" :disabled="currentPage === 1">上一页</button>
+                        <span>第 <input type="number" class="page-input" v-model="pageInput" @change="goToPage" min="1" :max="totalPages"> 页</span>
+                        <button @click="changePage(currentPage + 1)" :disabled="currentPage === totalPages">下一页</button>
+                        <button @click="changePage(totalPages)" :disabled="currentPage === totalPages">末页</button>
+                        <span>
+                            每页
+                            <select v-model="pageSize" @change="handlePageSizeChange">
+                                <option :value="10">10</option>
+                                <option :value="20">20</option>
+                                <option :value="50">50</option>
+                                <option :value="100">100</option>
+                            </select>
+                            条
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 消息提示 -->
+        <div class="message" :class="[message.type, { show: message.show }]">{{ message.text }}</div>
+    </div>
+    
+    <style>
+        /* 消息提示样式增强 */
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 12px 20px;
+            border-radius: 4px;
+            color: white;
+            font-size: 14px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            min-width: 200px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .message.show {
+            opacity: 1;
+        }
+        
+        .message.success {
+            background-color: #52c41a;
+        }
+        
+        .message.error {
+            background-color: #ff4d4f;
+        }
+        
+        .message.warning {
+            background-color: #faad14;
+        }
+        
+        .message.info {
+            background-color: #1890ff;
+        }
+    </style>
+
+    <script>
+        const { createApp, ref, computed, onMounted, watch } = Vue;
+        const API_BASE_URL = '/api'; // 实际项目中根据配置设置
+
+        createApp({
+            setup() {
+                // 用户信息
+                const user = ref({
+                    name: '管理员',
+                    role: '系统管理员',
+                    avatar: '管'
+                });
+
+                // 实体类型和标题
+                const entityType = ref('');
+                const entityTitle = ref('');
+                
+                // 表格数据和配置
+                const tableData = ref([]);
+                const tableColumns = ref([]);
+                
+                // 分页相关
+                const currentPage = ref(1);
+                const pageSize = ref(10);
+                const pageInput = ref(1);
+                const total = ref(0);
+                const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
+                
+                // 搜索和过滤条件
+                const searchKeyword = ref('');
+                const startDate = ref('');
+                const endDate = ref('');
+                
+                // 状态
+                const loading = ref(false);
+                const message = ref({
+                    show: false,
+                    text: '',
+                    type: 'success'
+                });
+                
+                // 统计数据相关变量
+                const monthlyStatisticsData = ref([]);
+                const top5DrugReactionData = ref([]);
+                let monthlyChart = null;
+                let drugReactionChart = null;
+
+                // 实体名称映射
+                const entityNames = {
+                    'users': '用户管理',
+                    'adr': '不良反应记录',
+                    'adr-drug': '药物记录',
+                    'adr-reaction': '不良反应类型'
+                };
+
+                // 实体列配置映射
+                const entityColumns = {
+                    'users': [
+                        { key: 'id', title: '用户ID' },
+                        { key: 'username', title: '用户名' },
+                        { key: 'email', title: '邮箱' },
+                        { key: 'phone', title: '电话' },
+                        { key: 'role', title: '角色' },
+                        { key: 'status', title: '状态' },
+                        { key: 'createdTime', title: '创建时间' }
+                    ],
+                    'adr': [
+                        { key: 'id', title: '记录ID' },
+                        { key: 'patientId', title: '患者ID' },
+                        { key: 'patientName', title: '患者姓名' },
+                        { key: 'patientBirth', title: '出生日期' },
+                        { key: 'patientGender', title: '性别' },
+                        { key: 'age', title: '年龄' },
+                        { key: 'adrReportTimes', title: '报告时间' },
+                        { key: 'adrTypeNames', title: '不良反应类型' },
+                        { key: 'adrTypeIds', title: '不良反应类型ID' },
+                        { key: 'organNames', title: '受损器官' },
+                        { key: 'organIds', title: '受损器官ID' },
+                        { key: 'outcome', title: '转归' },
+                        { key: 'adrReportTypes', title: '报告类型' },
+                        { key: 'drugNames', title: '涉及药物' },
+                        { key: 'drugIds', title: '涉及药物ID' },
+                        { key: 'createTime', title: '创建时间' },
+                        { key: 'updateTime', title: '更新时间' }
+                    ],
+                    'adr-drug': [
+                        { key: 'id', title: '药物记录ID' },
+                        { key: 'adrId', title: '不良反应ID' },
+                        { key: 'medicineId', title: '药品ID' },
+                        { key: 'medicineName', title: '药物名称' },
+                        { key: 'activeIngredient', title: '主要成分' },
+                        { key: 'totalDosage', title: '总剂量' },
+                        { key: 'totalDosageUnit', title: '剂量单位' },
+                        { key: 'freq', title: '给药频次' },
+                        { key: 'beginUse', title: '开始使用日期' },
+                        { key: 'lastUse', title: '最后使用日期' },
+                        { key: 'lastDosage', title: '最后一次用量' },
+                        { key: 'lastDosageUnit', title: '最后用量单位' },
+                        { key: 'dechallenge', title: '去激发反应' },
+                        { key: 'rechallenge', title: '再激发反应' }
+                    ],
+                    'adr-reaction': [
+                        { key: 'id', title: '反应记录ID' },
+                        { key: 'adrId', title: '不良反应ID' },
+                        { key: 'adrTypeId', title: '症状ID' },
+                        { key: 'adrTypeName', title: '不良反应名称' },
+                        { key: 'organName', title: '受损器官' },
+                        { key: 'drugRecur', title: '药物反应数据' }
+                    ]
+                };
+
+                // 带认证的fetch请求
+                const fetchWithAuth = async (url, options = {}) => {
+                    console.log(`发起API请求: ${url}`);
+                    
+                    const headers = {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    };
+
+                    // 从localStorage获取token，同时尝试从cookie获取作为备选
+                    let token = localStorage.getItem('token');
+                    
+                    // 详细记录token获取过程
+                    console.log('尝试从localStorage获取token:', token ? '存在' : '不存在');
+                    
+                    // 如果localStorage中没有token，尝试从cookie中获取
+                    if (!token) {
+                        console.log('尝试从cookie获取token');
+                        const cookieValue = document.cookie
+                            .split('; ')
+                            .find(row => row.startsWith('token='))
+                            ?.split('=')[1];
+                        if (cookieValue) {
+                            token = decodeURIComponent(cookieValue);
+                            console.log('从cookie成功获取token');
+                        } else {
+                            console.log('cookie中未找到token');
+                        }
+                    }
+                    
+                    if (token) {
+                        headers['Authorization'] = `Bearer ${token}`;
+                        console.log('已添加Authorization头');
+                    } else {
+                        console.warn('未找到token，请求将不包含授权信息');
+                    }
+
+                    const config = {
+                        ...options,
+                        headers
+                    };
+
+                    try {
+                        console.log('开始发送请求到:', url);
+                        const startTime = performance.now();
+                        const response = await fetch(url, config);
+                        const endTime = performance.now();
+                        console.log(`请求完成，状态码: ${response.status}，耗时: ${(endTime - startTime).toFixed(2)}ms`);
+                        
+                        // 处理401错误（未授权）
+                        if (response.status === 401) {
+                            console.warn('认证失败(401)，可能是token过期或无效');
+                            showMessage('登录已过期，请重新登录', 'error');
+                            setTimeout(() => {
+                                window.location.href = 'login.html';
+                            }, 1500);
+                            // 返回错误响应而不是抛出异常，以便调用方可以继续执行
+                            return { ok: false, status: 401, statusText: 'Unauthorized' };
+                        }
+                        
+                        // 对于500系列错误进行特殊处理
+                        if (response.status >= 500) {
+                            console.error(`服务器错误: ${response.status} ${response.statusText}，可能是数据库连接问题`);
+                            // 返回错误响应，包含更详细的错误信息
+                            return { 
+                                ok: false, 
+                                status: response.status, 
+                                statusText: `服务器错误: ${response.statusText}，请检查数据库连接状态` 
+                            };
+                        }
+                        
+                        return response;
+                    } catch (error) {
+                        console.error('Fetch请求异常:', error);
+                        console.error('错误类型:', error.name);
+                        console.error('错误堆栈:', error.stack);
+                        
+                        // 根据错误类型提供更具体的错误信息
+                        let errorMessage = `请求异常: ${error.message}`;
+                        if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                            errorMessage = '无法连接到API服务，请检查服务是否启动';
+                            console.error('可能的原因：1. API服务未启动 2. 网络连接问题 3. CORS配置错误');
+                        } else if (error.name === 'AbortError') {
+                            errorMessage = '请求被中止';
+                        }
+                        
+                        // 调用showMessage函数显示错误信息
+                        showMessage(errorMessage, 'error');
+                        
+                        // 返回一个详细的错误响应
+                        return { ok: false, status: 0, statusText: errorMessage, error: error };
+                    }
+                };
+
+                // 初始化用户信息
+                const initUser = () => {
+                    // 实际项目中这里应该从localStorage或API获取用户信息
+                    const userInfo = localStorage.getItem('userInfo');
+                    if (userInfo) {
+                        try {
+                            user.value = JSON.parse(userInfo);
+                        } catch (e) {
+                            console.error('Failed to parse user info:', e);
+                        }
+                    }
+                };
+
+                // 退出登录
+                const logout = () => {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('userInfo');
+                    window.location.href = 'login.html';
+                };
+
+                // 获取实体名称
+                const getEntityName = (type) => {
+                    return entityNames[type] || type;
+                };
+
+                // 导航到实体页面
+                const navigateToEntity = (type) => {
+                    window.location.href = `entity-table.html?type=${type}`;
+                };
+
+                // 加载表格数据
+                const loadTableData = async (page = 1, size = 10, keyword = '', start = '', end = '') => {
+                    console.log(`===== 开始加载${entityType.value}表格数据 =====`);
+                    loading.value = true;
+                    let apiSuccess = false;
+                    let dbConnectionStatus = 'unknown';
+                    
+                    try {
+                        // 优先尝试从API获取数据（从MySQL数据库）
+                        console.log(`策略: 优先从MySQL数据库获取${entityType.value}数据`);
+                        
+                        // 根据实体类型调用不同的API
+                        let apiUrl = '';
+                        
+                        // 构建查询参数
+                        const params = new URLSearchParams({
+                            page: page,
+                            pageSize: size
+                        });
+                        
+                        // 添加关键词搜索参数
+                        if (keyword) {
+                            params.append('keyword', keyword);
+                        }
+                        
+                        // 添加日期范围参数
+                        if (start) {
+                            params.append('startDate', start);
+                        }
+                        if (end) {
+                            params.append('endDate', end);
+                        }
+                        
+                        // 根据实体类型构建API URL
+                        switch(entityType.value) {
+                            case 'users':
+                                apiUrl = `${API_BASE_URL}/users/page?${params.toString()}`;
+                                break;
+                            case 'adr':
+                                apiUrl = `${API_BASE_URL}/adr/page?${params.toString()}`;
+                                break;
+                            case 'adr-drug':
+                                apiUrl = `${API_BASE_URL}/adr-drug-records/page?${params.toString()}`;
+                                break;
+                            case 'adr-reaction':
+                                apiUrl = `${API_BASE_URL}/adr-reactions/page?${params.toString()}`;
+                                break;
+
+                            default:
+                                console.log('未知的实体类型:', entityType.value);
+                                // 不再使用模拟数据，直接返回false
+                                return false;
+                        }
+                        
+                        console.log(`目标API: ${apiUrl}`);
+                        console.log(`查询参数: page=${page}, pageSize=${size}${keyword ? `, keyword=${keyword}` : ''}${start ? `, startDate=${start}` : ''}${end ? `, endDate=${end}` : ''}`);
+                        
+                        const startTime = performance.now();
+                        // 调用API获取数据
+                        const response = await fetchWithAuth(apiUrl);
+                        const apiCallTime = performance.now() - startTime;
+                        
+                        console.log(`API调用耗时: ${apiCallTime.toFixed(2)}ms`);
+                        
+                        if (response.ok) {
+                            console.log(`API调用成功，状态码: ${response.status}`);
+                            dbConnectionStatus = 'connected';
+                            
+                            try {
+                                // 处理返回的数据
+                                const data = await response.json();
+                                console.log('响应数据结构:', JSON.stringify(Object.keys(data)));
+                                
+                                // 检查返回格式（可能是Result包装的，也可能是直接的PageResult）
+                                let resultData = data;
+                                if (data.success !== undefined) {
+                                    // Result格式：{success: true, data: {...}, message: "..."}  
+                                    console.log('响应为Result格式');
+                                    resultData = data.data;
+                                }
+                                
+                                // 确保数据结构正确
+                                const records = resultData?.data || resultData?.records || resultData?.content || [];
+                                console.log(`从MySQL数据库获取到${records.length}条${entityType.value}记录`);
+                                
+                                if (records.length > 0) {
+                                    console.log('数据不为空，使用数据库数据');
+                                    tableData.value = records;
+                                    total.value = resultData.total || records.length;
+                                    currentPage.value = resultData.page || resultData.current || page;
+                                    pageInput.value = currentPage.value;
+                                    apiSuccess = true;
+                                    // 显示成功连接到数据库的信息
+                                    console.log('✅ 成功连接到MySQL数据库并获取数据');
+                                } else {
+                                    console.log(`MySQL数据库返回空结果集，检查${entityType.value}表是否有数据`);
+                                    dbConnectionStatus = 'connected_but_empty';
+                                }
+                            } catch (jsonError) {
+                                console.error('解析JSON响应失败:', jsonError);
+                                console.log('响应内容可能不是有效的JSON格式');
+                            }
+                        } else {
+                            console.error(`API调用失败: ${response.status} ${response.statusText}`);
+                            
+                            // 详细分析错误状态
+                            if (response.status === 404) {
+                                console.error(`❌ 404错误: API路径不存在，检查后端服务是否正确部署`);
+                                dbConnectionStatus = 'api_not_found';
+                            } else if (response.status >= 500) {
+                                console.error(`❌ 服务器错误(5xx): 可能是数据库连接问题或SQL错误`);
+                                dbConnectionStatus = 'server_error';
+                            } else if (response.status === 401 || response.status === 403) {
+                                console.error(`❌ 权限错误: ${response.status} ${response.statusText}`);
+                                dbConnectionStatus = 'auth_error';
+                            }
+                        }
+                    } catch (error) {
+                        console.error('加载数据过程发生异常:', error);
+                        console.error('错误类型:', error.name);
+                        console.error('错误详情:', JSON.stringify(error, Object.getOwnPropertyNames(error)));
+                        console.error('❌ 数据库连接异常，可能的原因:');
+                        console.error('1. 后端服务未启动');
+                        console.error('2. 数据库服务未运行');
+                        console.error('3. 数据库连接配置错误');
+                        console.error('4. 网络连接问题');
+                        dbConnectionStatus = 'connection_error';
+                    } finally {
+                        // 不再使用模拟数据，即使API调用失败也不使用
+                        loading.value = false;
+                        
+                        // 如果没有成功获取数据，显示错误提示
+                        if (!apiSuccess && tableData.value.length === 0) {
+                            console.warn(`⚠️ 无法从API获取${entityType.value}数据，原因: ${dbConnectionStatus}`);
+                            showMessage(`无法加载${entityType.value}数据，请检查API服务和数据库连接`, 'error');
+                            
+                            console.warn('详细排查建议:');
+                            console.warn('1. 确认后端Spring Boot服务正在运行');
+                            console.warn('2. 验证MySQL数据库服务状态和可访问性');
+                            console.warn('3. 检查API路径是否正确配置');
+                            console.warn('4. 确认相关数据库表存在且有数据');
+                            console.warn('5. 验证网络连接和防火墙设置');
+                            console.warn('6. 查看后端服务日志获取具体错误信息');
+                        }
+                        
+                        console.log(`===== ${entityType.value}表格数据加载完成 (${apiSuccess ? '使用数据库' : '无数据'}) =====`);
+                    }
+                    
+                    console.log(`===== ${entityType.value}表格数据加载完成 (${apiSuccess ? '使用数据库' : '无数据'}) =====`);
+                    return apiSuccess; // 返回API调用是否成功
+                };
+
+
+
+                // 获取单元格值
+                const getCellValue = (row, column) => {
+                    // 特殊处理age字段：根据patientBirth计算年龄
+                    if (column.key === 'age' && row.patientBirth) {
+                        try {
+                            const birthDate = new Date(row.patientBirth);
+                            const today = new Date();
+                            let age = today.getFullYear() - birthDate.getFullYear();
+                            const monthDiff = today.getMonth() - birthDate.getMonth();
+                            
+                            // 如果当前月份小于出生月份，或者当前月份等于出生月份但当前日期小于出生日期，年龄减1
+                            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                                age--;
+                            }
+                            
+                            return age.toString();
+                        } catch (e) {
+                            return '-';
+                        }
+                    }
+                    
+                    // 处理嵌套属性
+                    const keys = column.key.split('.');
+                    let value = row;
+                    for (const key of keys) {
+                        if (value === null || value === undefined) {
+                            return '-';
+                        }
+                        value = value[key];
+                    }
+                    
+                    if (value === null || value === undefined) {
+                        return '-';
+                    }
+                    
+                    // 处理日期类型（后端返回的LocalDateTime或Date对象）
+                    if (typeof value === 'string' && value.includes('T')) {
+                        // ISO格式日期转换为更友好的显示格式
+                        try {
+                            const date = new Date(value);
+                            return date.toLocaleString();
+                        } catch (e) {
+                            return value;
+                        }
+                    }
+                    
+                    // 处理数值类型，确保正确显示
+                    if (typeof value === 'number') {
+                        return value.toString();
+                    }
+                    
+                    // 处理BigDecimal类型（后端Java BigDecimal在JSON中会转换为字符串或数字）
+                    if (typeof value === 'string' && !isNaN(Number(value))) {
+                        // 如果是数值字符串，尝试转换为更友好的格式
+                        return Number(value).toString();
+                    }
+                    
+                    return value;
+                };
+
+                // 搜索
+                const search = () => {
+                    currentPage.value = 1;
+                    pageInput.value = 1;
+                    loadTableData(currentPage.value, pageSize.value, searchKeyword.value, startDate.value, endDate.value);
+                };
+
+                // 重置过滤器
+                const resetFilters = () => {
+                    searchKeyword.value = '';
+                    startDate.value = '';
+                    endDate.value = '';
+                    currentPage.value = 1;
+                    pageInput.value = 1;
+                    loadTableData(currentPage.value, pageSize.value, '', '', '');
+                };
+
+                // 更改页码
+                const changePage = (page) => {
+                    if (page >= 1 && page <= totalPages.value) {
+                        currentPage.value = page;
+                        pageInput.value = page;
+                        loadTableData(page, pageSize.value, searchKeyword.value, startDate.value, endDate.value);
+                    }
+                };
+
+                // 跳转到指定页
+                const goToPage = () => {
+                    let page = parseInt(pageInput.value);
+                    if (isNaN(page) || page < 1) {
+                        page = 1;
+                    } else if (page > totalPages.value) {
+                        page = totalPages.value;
+                    }
+                    pageInput.value = page;
+                    changePage(page);
+                };
+
+                // 处理每页显示条数变化
+                const handlePageSizeChange = () => {
+                    currentPage.value = 1;
+                    pageInput.value = 1;
+                    loadTableData(currentPage.value, pageSize.value, searchKeyword.value, startDate.value, endDate.value);
+                };
+
+                // 查看详情
+                const viewDetail = (row) => {
+                    showMessage(`查看${entityTitle.value}详情: ID=${row.id}`, 'success');
+                    // 实际项目中这里应该跳转到详情页面或打开详情弹窗
+                };
+
+                // 编辑条目
+                const editItem = (row) => {
+                    showMessage(`编辑${entityTitle.value}: ID=${row.id}`, 'success');
+                    // 实际项目中这里应该跳转到编辑页面或打开编辑弹窗
+                };
+
+                // 删除条目
+                const deleteItem = (row) => {
+                    if (confirm(`确定要删除ID为${row.id}的记录吗？`)) {
+                        // 根据不同实体类型调用对应的删除API
+                        let deleteUrl = '';
+                        switch (entityType.value) {
+                            case 'adr':
+                                deleteUrl = `${API_BASE_URL}/adr/${row.id}`;
+                                break;
+                            case 'adr-drug':
+                                deleteUrl = `${API_BASE_URL}/adr-drug-records/${row.id}`;
+                                break;
+                            case 'adr-reaction':
+                                deleteUrl = `${API_BASE_URL}/adr-reactions/${row.id}`;
+                                break;
+                            case 'user':
+                                deleteUrl = `${API_BASE_URL}/users/${row.id}`;
+                                break;
+                            default:
+                                showMessage(`未知的实体类型: ${entityType.value}`, 'error');
+                                return;
+                        }
+                        
+                        // 调用删除API
+                        fetchWithAuth(deleteUrl, {
+                            method: 'DELETE'
+                        }).then(response => {
+                            if (response.ok) {
+                                showMessage(`删除${entityTitle.value}成功: ID=${row.id}`, 'success');
+                                // 重新加载数据
+                                loadTableData(currentPage.value, pageSize.value, searchKeyword.value, startDate.value, endDate.value);
+                            } else {
+                                throw new Error('删除失败');
+                            }
+                        }).catch(error => {
+                            showMessage(`删除${entityTitle.value}失败: ${error.message}`, 'error');
+                        });
+                    }
+                };
+
+                // 显示消息提示
+                const showMessage = (text, type = 'success', duration = 3000) => {
+                    message.value = {
+                        show: true,
+                        text: text,
+                        type: type
+                    };
+                    
+                    setTimeout(() => {
+                        message.value.show = false;
+                    }, duration);
+                };
+
+                // 解析URL参数
+                const parseUrlParams = () => {
+                    const params = new URLSearchParams(window.location.search);
+                    // 优先从'entity'参数获取，如果没有则尝试'type'参数，默认显示用户管理
+                    const type = params.get('entity') || params.get('type') || 'users';
+                    entityType.value = type;
+                    entityTitle.value = getEntityName(type);
+                    
+                    // 设置表格列配置
+                    tableColumns.value = entityColumns[type] || [];
+                    
+                    // 打印当前实体类型信息用于调试
+                    console.log('当前实体类型:', type, '标题:', entityTitle.value);
+                };
+
+                // 加载月度不良反应统计数据
+                const loadMonthlyStatistics = () => {
+                    if (entityType.value !== 'adr') return;
+                    
+                    fetchWithAuth(`${API_BASE_URL}/adr/monthly-statistics`)
+                        .then(response => {
+                            // 检查是否是标准Response对象（有json方法）
+                            if (typeof response.json === 'function' && response.ok) {
+                                return response.json();
+                            } else {
+                                // 如果是自定义错误对象或响应失败，抛出错误
+                                throw new Error(`API请求失败，状态码: ${response.status || '未知'}`);
+                            }
+                        })
+                        .then(data => {
+                            monthlyStatisticsData.value = data || [];
+                            renderMonthlyChart();
+                        })
+                        .catch(error => {
+                            console.error('加载月度统计数据失败:', error);
+                            monthlyStatisticsData.value = [];
+                        });
+                };
+                
+                // 加载药品-不良反应关联排名前5数据
+                const loadTop5DrugReactions = () => {
+                    if (entityType.value !== 'adr') return;
+                    
+                    fetchWithAuth(`${API_BASE_URL}/adr-drug-reaction-statistics/top5`)
+                        .then(response => {
+                            // 检查是否是标准Response对象（有json方法）
+                            if (typeof response.json === 'function' && response.ok) {
+                                return response.json();
+                            } else {
+                                // 如果是自定义错误对象或响应失败，抛出错误
+                                throw new Error(`API请求失败，状态码: ${response.status || '未知'}`);
+                            }
+                        })
+                        .then(data => {
+                            top5DrugReactionData.value = data || [];
+                            renderDrugReactionChart();
+                        })
+                        .catch(error => {
+                            console.error('加载药品-不良反应关联数据失败:', error);
+                            top5DrugReactionData.value = [];
+                        });
+                };
+                
+                // 渲染月度不良反应折线图
+                const renderMonthlyChart = () => {
+                    const ctx = document.getElementById('monthlyStatisticsChart').getContext('2d');
+                    
+                    // 如果图表已存在，先销毁
+                    if (monthlyChart) {
+                        monthlyChart.destroy();
+                    }
+                    
+                    // 确保数据是数组
+                    const safeData = Array.isArray(monthlyStatisticsData.value) ? monthlyStatisticsData.value : [];
+                    
+                    // 准备图表数据 - 后端返回的是Object[]数组，格式为[year, month, totalCount]
+                    const labels = safeData.map(item => {
+                        if (Array.isArray(item)) {
+                            return `${item[0]}-${String(item[1]).padStart(2, '0')}`;
+                        } else if (item && item.year && item.month) {
+                            return `${item.year}-${String(item.month).padStart(2, '0')}`;
+                        }
+                        return '未知';
+                    });
+                    
+                    const data = safeData.map(item => {
+                        if (Array.isArray(item)) {
+                            return item[2] || 0;
+                        } else if (item && item.total_count) {
+                            return item.total_count;
+                        } else if (item && item.totalCount) {
+                            return item.totalCount;
+                        }
+                        return 0;
+                    });
+                    
+                    // 创建折线图
+                    monthlyChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: '不良反应总次数',
+                                data: data,
+                                borderColor: 'rgba(54, 162, 235, 1)',
+                                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                                tension: 0.1,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: '次数'
+                                    }
+                                },
+                                x: {
+                                    title: {
+                                        display: true,
+                                        text: '月份'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                };
+                
+                // 渲染药品-不良反应关联直方图
+                const renderDrugReactionChart = () => {
+                    const ctx = document.getElementById('drugReactionChart').getContext('2d');
+                    
+                    // 如果图表已存在，先销毁
+                    if (drugReactionChart) {
+                        drugReactionChart.destroy();
+                    }
+                    
+                    // 确保数据是数组
+                    const safeData = Array.isArray(top5DrugReactionData.value) ? top5DrugReactionData.value : [];
+                    
+                    // 准备图表数据 - 后端返回的是ADRDrugReactionStatistics实体，计数字段是totalCount
+                    const labels = safeData.map(item => {
+                        if (item && item.medicineName && item.reactionName) {
+                            return `${item.medicineName}-${item.reactionName}`;
+                        }
+                        return '未知';
+                    });
+                    
+                    const data = safeData.map(item => {
+                        if (item && item.count) {
+                            return item.count;
+                        } else if (item && item.totalCount) {
+                            return item.totalCount;
+                        }
+                        return 0;
+                    });
+                    
+                    // 创建直方图
+                    drugReactionChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: '关联次数',
+                                data: data,
+                                backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                                borderColor: 'rgba(255, 99, 132, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: '次数'
+                                    }
+                                },
+                                x: {
+                                    title: {
+                                        display: true,
+                                        text: '药品-不良反应'
+                                    },
+                                    ticks: {
+                                        maxRotation: 45,
+                                        minRotation: 45
+                                    }
+                                }
+                            }
+                        }
+                    });
+                };
+                
+                // 组件挂载时初始化
+                onMounted(() => {
+                    parseUrlParams();
+                    initUser();
+                    loadTableData();
+                    if (entityType.value === 'adr') {
+                        loadMonthlyStatistics();
+                        loadTop5DrugReactions();
+                    }
+                });
+                
+                // 监听实体类型变化，重新加载数据
+                watch(entityType, (newType) => {
+                    if (newType === 'adr') {
+                        loadMonthlyStatistics();
+                        loadTop5DrugReactions();
+                    }
+                });
+
+                return {
+                    user,
+                    entityType,
+                    entityTitle,
+                    tableData,
+                    tableColumns,
+                    currentPage,
+                    pageSize,
+                    pageInput,
+                    total,
+                    totalPages,
+                    searchKeyword,
+                    startDate,
+                    endDate,
+                    loading,
+                    message,
+                    monthlyStatisticsData,
+                    top5DrugReactionData,
+                    logout,
+                    navigateToEntity,
+                    loadTableData,
+                    getCellValue,
+                    search,
+                    resetFilters,
+                    changePage,
+                    goToPage,
+                    handlePageSizeChange,
+                    viewDetail,
+                    editItem,
+                    deleteItem,
+                    showMessage,
+                    loadMonthlyStatistics,
+                    loadTop5DrugReactions
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

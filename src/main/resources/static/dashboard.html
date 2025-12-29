@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户仪表板</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            min-height: calc(100vh - 40px);
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .dashboard-layout {
+            display: flex;
+            min-height: calc(100vh - 40px);
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            margin-bottom: 30px;
+        }
+        
+        .sidebar-header h2 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+        
+        .sidebar-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        
+        .entity-section {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .entity-section-header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .entity-section-header h1 {
+            font-size: 32px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .entity-section-header p {
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .entity-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+        
+        .entity-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 35px 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .entity-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+        
+        .entity-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .entity-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .entity-desc {
+            font-size: 14px;
+            opacity: 0.9;
+            line-height: 1.5;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .user-info-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .user-info-card.compact {
+            max-width: 400px;
+            margin: 0 auto 30px;
+            font-size: 0.9em;
+        }
+        
+        .user-info-card.compact .info-row {
+            padding: 8px 0;
+        }
+        
+        .user-info-card.compact h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .user-info-card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #555;
+            min-width: 100px;
+        }
+
+        .info-value {
+            color: #333;
+            flex: 1;
+            text-align: right;
+        }
+
+        /* Token相关样式已移除 */
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .user-info-sidebar {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .user-info-sidebar h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+        
+        .user-info-sidebar .info-item {
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .user-info-sidebar .info-label {
+            opacity: 0.8;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+        
+        .user-info-sidebar .info-value {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .sidebar-actions {
+            margin-top: auto;
+            padding-top: 20px;
+        }
+        
+        .sidebar-actions .btn {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="dashboard-container">
+            <div class="dashboard-layout">
+                <!-- 左侧边栏 - 用户信息 -->
+                <div class="sidebar">
+                    <div class="sidebar-header">
+                        <h2>🎉 欢迎回来！</h2>
+                        <p>您已成功登录JWT认证系统</p>
+                    </div>
+                    
+                    <!-- 用户信息 -->
+                    <div v-if="user" class="user-info-sidebar">
+                        <h3>📋 用户信息</h3>
+                        <div class="info-item">
+                            <div class="info-label">用户ID</div>
+                            <div class="info-value">{{ user.id }}</div>
+                        </div>
+                        <div class="info-item" v-if="user.name">
+                            <div class="info-label">姓名</div>
+                            <div class="info-value">{{ user.name }}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">邮箱</div>
+                            <div class="info-value">{{ user.email }}</div>
+                        </div>
+                        <div class="info-item" v-if="user.phone">
+                            <div class="info-label">手机号</div>
+                            <div class="info-value">{{ user.phone }}</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="sidebar-actions">
+                        <button @click="logout" class="btn btn-danger">
+                            🚪 退出登录
+                        </button>
+                        <a href="/login.html" class="btn btn-secondary" style="text-decoration: none; display: block;">
+                            ← 返回登录页面
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- 主要内容区域 - 数据实体选择 -->
+                <div class="main-content">
+                    <!-- 消息提示 -->
+                    <div v-if="message.text" :class="['message', message.type]">
+                        {{ message.text }}
+                    </div>
+                    
+                    <div class="entity-section">
+                        <div class="entity-section-header">
+                            <h1>选择数据实体</h1>
+                            <p>请选择要查看和管理的数据实体类型</p>
+                        </div>
+                        
+                        <div class="entity-grid">
+                            <!-- 用户实体卡片 -->
+                            <div class="entity-card" @click="navigateToEntity('users')">
+                                <div class="entity-icon">👥</div>
+                                <h3 class="entity-title">用户管理</h3>
+                                <p class="entity-desc">查看和管理系统用户信息</p>
+                            </div>
+                            
+                            <!-- ADR实体卡片 -->
+                            <div class="entity-card" @click="navigateToEntity('adr')">
+                                <div class="entity-icon">📋</div>
+                                <h3 class="entity-title">不良反应记录</h3>
+                                <p class="entity-desc">查看和管理药物不良反应记录</p>
+                            </div>
+                            
+                            <!-- ADR药物记录卡片 -->
+                            <div class="entity-card" @click="navigateToEntity('adr-drug')">
+                                <div class="entity-icon">💊</div>
+                                <h3 class="entity-title">药物记录</h3>
+                                <p class="entity-desc">查看和管理相关药物信息</p>
+                            </div>
+                            
+                            <!-- ADR反应记录卡片 -->
+                            <div class="entity-card" @click="navigateToEntity('adr-reaction')">
+                                <div class="entity-icon">⚕️</div>
+                                <h3 class="entity-title">不良反应类型</h3>
+                                <p class="entity-desc">查看和管理不良反应类型记录</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted } = Vue;
+
+        // 解析URL参数
+        function getUrlParam(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        createApp({
+            setup() {
+                // 后端API地址（使用相对路径，自动适配当前域名和端口）
+                const API_BASE_URL = '/api';
+                
+                // 全局请求拦截器 - 确保所有API请求都携带Authorization头
+                const fetchWithAuth = async (url, options = {}) => {
+                    // 从localStorage获取token
+                    const token = localStorage.getItem('token');
+                    
+                    // 设置默认选项
+                    const defaultOptions = {
+                        headers: {
+                            'Content-Type': 'application/json',
+                            // 如果token存在，添加Authorization头
+                            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                        }
+                    };
+                    
+                    // 合并默认选项和自定义选项
+                    const mergedOptions = {
+                        ...defaultOptions,
+                        ...options,
+                        headers: {
+                            ...defaultOptions.headers,
+                            ...options.headers
+                        }
+                    };
+                    
+                    // 发送请求
+                    return fetch(url, mergedOptions);
+                };
+
+                // 响应式数据
+                const user = ref(null);
+                const token = ref('');
+                const loading = ref(false);
+                const message = reactive({
+                    text: '',
+                    type: ''
+                });
+                
+                // 实体选择器相关状态
+                const selectedEntity = ref(getUrlParam('entity') || null);
+                
+                // 防止重复初始化的标志
+                const isInitialized = ref(false);
+                const isRedirecting = ref(false);
+
+                // 显示消息
+                const showMessage = (text, type = 'success') => {
+                    message.text = text;
+                    message.type = type;
+                    setTimeout(() => {
+                        message.text = '';
+                        message.type = '';
+                    }, 5000);
+                };
+
+                // Token验证和刷新功能已移除
+
+                // 退出登录
+                const logout = async () => {
+                    // 防止重复执行
+                    if (isRedirecting.value) {
+                        return;
+                    }
+                    
+                    isRedirecting.value = true;
+                    const savedToken = localStorage.getItem('token');
+                    if (savedToken) {
+                        try {
+                            await fetch(`${API_BASE_URL}/auth/logout`, {
+                                method: 'POST',
+                                headers: {
+                                    'Authorization': `Bearer ${savedToken}`
+                                }
+                            });
+                        } catch (error) {
+                            console.error('退出登录错误:', error);
+                        }
+                    }
+
+                    // 清除本地存储
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    showMessage('已成功退出登录', 'success');
+                    
+                    // 跳转到登录页面（立即跳转，不延迟）
+                    setTimeout(() => {
+                        window.location.replace('/login.html');
+                    }, 1000);
+                };
+
+                // 初始化用户信息（验证token）
+                const initUser = async () => {
+                    // 防止重复初始化或跳转
+                    if (isInitialized.value || isRedirecting.value) {
+                        return;
+                    }
+                    
+                    const savedToken = localStorage.getItem('token');
+                    const savedUser = localStorage.getItem('user');
+
+                    if (!savedToken || !savedUser) {
+                        // 没有token，跳转到登录页
+                        isRedirecting.value = true;
+                        window.location.replace('/login.html');
+                        return;
+                    }
+
+                    // 验证token有效性（通过API验证）
+                    loading.value = true;
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE_URL}/auth/verify`);
+                        
+                        // 检查HTTP状态码
+                        if (!response.ok) {
+                            // HTTP状态码不是200，说明验证失败
+                            const errorData = await response.json().catch(() => ({}));
+                            throw new Error(errorData.message || 'Token验证失败');
+                        }
+                        
+                        const data = await response.json();
+                        
+                        // 检查响应格式：可能是 Result 格式 (data.success) 或拦截器格式 (data.code)
+                        if (data.success || (data.code && data.code === 200)) {
+                            // Token验证成功，初始化用户信息
+                            isInitialized.value = true;
+                            token.value = savedToken;
+                            try {
+                                user.value = JSON.parse(savedUser);
+                            } catch (e) {
+                                console.error('解析用户信息失败:', e);
+                                showMessage('用户信息格式错误', 'error');
+                                logout();
+                            }
+                        } else {
+                            // Token验证失败
+                            throw new Error(data.message || 'Token验证失败');
+                        }
+                    } catch (error) {
+                        // 网络错误或验证失败
+                        console.error('Token验证错误:', error);
+                        const errorMessage = error.message || 'Token验证失败，请重新登录';
+                        showMessage(errorMessage, 'error');
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('user');
+                        isRedirecting.value = true;
+                        setTimeout(() => {
+                            window.location.replace('/login.html');
+                        }, 1500);
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+                
+                // 跳转到实体数据页面
+                const navigateToEntity = (entityType) => {
+                    // 跳转到分页表格界面，并传递实体类型参数
+                    window.location.href = `/entity-table.html?entity=${entityType}`;
+                };
+                
+                // 获取实体名称
+                const getEntityName = (entityType) => {
+                    const entityNames = {
+                        'users': '用户',
+                        'adr': '不良反应记录',
+                        'adr-drug': '药物记录',
+                        'adr-reaction': '不良反应类型'
+                    };
+                    return entityNames[entityType] || entityType;
+                };
+                
+                // 加载实体数据
+                const loadEntityData = async (entityType) => {
+                    loading.value = true;
+                    try {
+                        // 根据实体类型调用不同的API
+                        let apiUrl = '';
+                        switch(entityType) {
+                            case 'users':
+                                // 使用分页查询API，默认第一页，每页10条
+                                apiUrl = `${API_BASE_URL}/users/page?page=1&pageSize=10`;
+                                break;
+                            case 'adr':
+                                // 使用分页查询API，默认第一页，每页10条
+                                apiUrl = `${API_BASE_URL}/adr/page?page=1&pageSize=10`;
+                                break;
+                            case 'adr-drug':
+                                // 使用分页查询API，默认第一页，每页10条
+                                apiUrl = `${API_BASE_URL}/adr-drug-records/page?page=1&pageSize=10`;
+                                break;
+                            case 'adr-reaction':
+                                // 使用分页查询API，默认第一页，每页10条
+                                apiUrl = `${API_BASE_URL}/adr-reactions/page?page=1&pageSize=10`;
+                                break;
+                            default:
+                                showMessage('未知的实体类型', 'error');
+                                return;
+                        }
+                        
+                        const response = await fetchWithAuth(apiUrl);
+                        
+                        if (response.ok) {
+                            // 处理返回的数据
+                            const data = await response.json();
+                            console.log(`${entityType} data:`, data);
+                            
+                            // 检查返回格式（可能是Result包装的，也可能是直接的PageResult）
+                            let resultData = data;
+                            if (data.success !== undefined) {
+                                // Result格式：{success: true, data: {...}, message: "..."}
+                                resultData = data.data;
+                            }
+                            
+                            // 显示数据加载成功信息
+                            if (resultData && resultData.total !== undefined) {
+                                showMessage(`成功加载 ${resultData.total} 条记录`, 'success');
+                            } else if (Array.isArray(resultData)) {
+                                showMessage(`成功加载 ${resultData.length} 条记录`, 'success');
+                            } else {
+                                showMessage('数据加载成功', 'success');
+                            }
+                            
+                            // 实际项目中这里应该更新表格数据
+                        } else {
+                            // 获取错误信息
+                            const errorData = await response.json().catch(() => ({}));
+                            const errorMessage = errorData.message || `HTTP ${response.status}: ${response.statusText}`;
+                            console.error('加载数据失败:', errorMessage);
+                            showMessage(`加载数据失败: ${errorMessage}`, 'error');
+                        }
+                    } catch (error) {
+                        console.error('加载数据错误:', error);
+                        showMessage(`加载数据时发生错误: ${error.message}`, 'error');
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+                
+                // 组件挂载时初始化
+                onMounted(() => {
+                    initUser();
+                });
+
+                return {
+            user,
+            loading,
+            message,
+            logout,
+            selectedEntity,
+            navigateToEntity,
+            getEntityName,
+            loadEntityData
+        };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

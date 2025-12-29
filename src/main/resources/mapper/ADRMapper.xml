@@ -1,0 +1,499 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.ADRMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="org.example.entity.ADR.ADR">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="patient_id" property="patientId" jdbcType="BIGINT"/>
+        <result column="patient_name" property="patientName" jdbcType="VARCHAR"/>
+        <result column="patient_birth" property="patientBirth" jdbcType="DATE"/>
+        <result column="patient_gender" property="patientGender" jdbcType="VARCHAR"/>
+        <result column="outcome" property="outcome" jdbcType="VARCHAR"/>
+        <result column="drug_ids" property="drugIds" jdbcType="VARCHAR"/>
+        <result column="drug_names" property="drugNames" jdbcType="VARCHAR"/>
+        <result column="organ_ids" property="organIds" jdbcType="VARCHAR"/>
+        <result column="organ_names" property="organNames" jdbcType="VARCHAR"/>
+        <result column="adr_type_ids" property="adrTypeIds" jdbcType="VARCHAR"/>
+        <result column="adr_type_names" property="adrTypeNames" jdbcType="VARCHAR"/>
+        <result column="adr_report_times" property="adrReportTimes" jdbcType="VARCHAR"/>
+        <result column="adr_report_types" property="adrReportTypes" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 基础字段列 -->
+    <sql id="Base_Column_List">
+        id, patient_id, patient_name, patient_birth, patient_gender, outcome, drug_ids, 
+        drug_names, organ_ids, organ_names, adr_type_ids, adr_type_names, 
+        adr_report_times, adr_report_types, create_time, update_time
+    </sql>
+
+    <!-- ==================== 查询操作 ==================== -->
+    
+    <!-- 查询所有ADR记录 -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据主键ID查询ADR记录 -->
+    <select id="findById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE id = #{id}
+    </select>
+
+    <!-- 根据病人ID查询ADR记录 -->
+    <select id="findByPatientId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE patient_id = #{patientId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据病人姓名查询ADR记录 -->
+    <select id="findByPatientName" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE patient_name LIKE CONCAT('%', #{patientName}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据病人性别查询ADR记录 -->
+    <select id="findByPatientGender" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE patient_gender = #{patientGender}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据不良反应类型查询ADR记录 -->
+    <select id="findByAdrTypeNames" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE adr_type_names LIKE CONCAT('%', #{adrTypeNames}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据器官系统查询ADR记录 -->
+    <select id="findByOrganNames" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE organ_names LIKE CONCAT('%', #{organNames}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据报告类型查询ADR记录 -->
+    <select id="findByAdrReportTypes" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE adr_report_types = #{adrReportTypes}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据报告时间范围查询ADR记录 -->
+    <select id="findByReportTimeRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        <where>
+            <if test="startDate != null">
+                AND create_time >= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND create_time &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据出生日期范围查询（年龄筛选） -->
+    <select id="findByBirthDateRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        <where>
+            <if test="startDate != null">
+                AND patient_birth >= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND patient_birth &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据药物ID查询ADR记录 -->
+    <select id="findByDrugIds" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE drug_ids LIKE CONCAT('%', #{drugIds}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据药物名称查询ADR记录 -->
+    <select id="findByDrugNames" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE drug_names LIKE CONCAT('%', #{drugNames}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据不良反应结局查询ADR记录 -->
+    <select id="findByOutcome" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE outcome = #{outcome}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据病人ID和姓名模糊查询 -->
+    <select id="findByPatientIdOrNameLike" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        WHERE patient_name LIKE CONCAT('%', #{keyword}, '%')
+           OR CAST(patient_id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 分页查询ADR记录 -->
+    <select id="findByPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        ORDER BY create_time DESC
+        <if test="limit != null">
+            LIMIT #{limit} OFFSET #{offset}
+        </if>
+    </select>
+
+    <!-- 根据多个条件组合查询 -->
+    <select id="findByConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        <where>
+            <if test="patientId != null">
+                AND patient_id = #{patientId}
+            </if>
+            <if test="patientName != null and patientName != ''">
+                AND patient_name LIKE CONCAT('%', #{patientName}, '%')
+            </if>
+            <if test="patientGender != null and patientGender != ''">
+                AND patient_gender = #{patientGender}
+            </if>
+            <if test="outcome != null and outcome != ''">
+                AND outcome = #{outcome}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查找最近添加的ADR记录 -->
+    <select id="findRecentRecords" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        ORDER BY create_time DESC
+        <if test="limit != null">
+            LIMIT #{limit}
+        </if>
+    </select>
+
+    <!-- ==================== CRUD操作 ==================== -->
+
+    <!-- 插入新的ADR记录 -->
+    <insert id="insert" parameterType="org.example.entity.ADR.ADR">
+        INSERT INTO MC_ADR
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            patient_id, patient_name, patient_birth, patient_gender, outcome, 
+            drug_ids, drug_names, organ_ids, organ_names, adr_type_ids, adr_type_names, 
+            adr_report_times, adr_report_types, create_time, update_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id, jdbcType=BIGINT},</if>
+            #{patientId, jdbcType=BIGINT}, #{patientName, jdbcType=VARCHAR}, 
+            #{patientBirth, jdbcType=DATE}, #{patientGender, jdbcType=VARCHAR}, 
+            #{outcome, jdbcType=VARCHAR}, #{drugIds, jdbcType=VARCHAR}, 
+            #{drugNames, jdbcType=VARCHAR}, #{organIds, jdbcType=VARCHAR}, 
+            #{organNames, jdbcType=VARCHAR}, #{adrTypeIds, jdbcType=VARCHAR}, 
+            #{adrTypeNames, jdbcType=VARCHAR}, #{adrReportTimes, jdbcType=VARCHAR}, 
+            #{adrReportTypes, jdbcType=VARCHAR}, #{createTime, jdbcType=TIMESTAMP}, 
+            #{updateTime, jdbcType=TIMESTAMP}
+        </trim>
+    </insert>
+
+    <!-- 更新ADR记录 -->
+    <update id="update" parameterType="org.example.entity.ADR.ADR">
+        UPDATE MC_ADR
+        <set>
+            <if test="patientId != null">patient_id = #{patientId, jdbcType=BIGINT},</if>
+            <if test="patientName != null">patient_name = #{patientName, jdbcType=VARCHAR},</if>
+            <if test="patientBirth != null">patient_birth = #{patientBirth, jdbcType=DATE},</if>
+            <if test="patientGender != null">patient_gender = #{patientGender, jdbcType=VARCHAR},</if>
+            <if test="outcome != null">outcome = #{outcome, jdbcType=VARCHAR},</if>
+            <if test="drugIds != null">drug_ids = #{drugIds, jdbcType=VARCHAR},</if>
+            <if test="drugNames != null">drug_names = #{drugNames, jdbcType=VARCHAR},</if>
+            <if test="organIds != null">organ_ids = #{organIds, jdbcType=VARCHAR},</if>
+            <if test="organNames != null">organ_names = #{organNames, jdbcType=VARCHAR},</if>
+            <if test="adrTypeIds != null">adr_type_ids = #{adrTypeIds, jdbcType=VARCHAR},</if>
+            <if test="adrTypeNames != null">adr_type_names = #{adrTypeNames, jdbcType=VARCHAR},</if>
+            <if test="adrReportTimes != null">adr_report_times = #{adrReportTimes, jdbcType=VARCHAR},</if>
+            <if test="adrReportTypes != null">adr_report_types = #{adrReportTypes, jdbcType=VARCHAR},</if>
+            <if test="updateTime != null">update_time = #{updateTime, jdbcType=TIMESTAMP},</if>
+        </set>
+        WHERE id = #{id, jdbcType=BIGINT}
+    </update>
+
+    <!-- 根据主键ID删除ADR记录 -->
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM MC_ADR WHERE id = #{id}
+    </delete>
+
+    <!-- 根据病人ID删除ADR记录 -->
+    <delete id="deleteByPatientId" parameterType="java.lang.Long">
+        DELETE FROM MC_ADR WHERE patient_id = #{patientId}
+    </delete>
+
+    <!-- 根据病人姓名删除ADR记录 -->
+    <delete id="deleteByPatientName" parameterType="java.lang.String">
+        DELETE FROM MC_ADR WHERE patient_name = #{patientName}
+    </delete>
+
+    <!-- 根据时间范围批量删除ADR记录 -->
+    <delete id="deleteByTimeRange">
+        DELETE FROM MC_ADR
+        <where>
+            <if test="startDate != null">
+                AND create_time >= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND create_time &lt;= #{endDate}
+            </if>
+        </where>
+    </delete>
+
+    <!-- ==================== 统计查询 ==================== -->
+
+    <!-- 根据ID检查ADR记录是否存在 -->
+    <select id="existsById" parameterType="java.lang.Long" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0 FROM MC_ADR WHERE id = #{id}
+    </select>
+
+    <!-- 根据病人ID检查ADR记录是否存在 -->
+    <select id="existsByPatientId" parameterType="java.lang.Long" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0 FROM MC_ADR WHERE patient_id = #{patientId}
+    </select>
+
+    <!-- 批量检查病人ID是否存在 -->
+    <select id="existsByPatientIds" resultType="java.lang.Long">
+        SELECT patient_id
+        FROM MC_ADR
+        <where>
+            patient_id IN
+            <foreach collection="patientIds" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </where>
+    </select>
+
+    <!-- 统计所有ADR记录数量 -->
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM MC_ADR
+    </select>
+
+    <!-- 统计指定病人的ADR记录数量 -->
+    <select id="countByPatientId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM MC_ADR WHERE patient_id = #{patientId}
+    </select>
+
+    <!-- 统计不同性别的ADR记录数量 -->
+    <select id="countByGender" resultMap="BaseResultMap">
+        SELECT patient_gender, COUNT(*) as count
+        FROM MC_ADR
+        GROUP BY patient_gender
+    </select>
+
+    <!-- 统计不同结局的ADR记录数量 -->
+    <select id="countByOutcome" resultMap="BaseResultMap">
+        SELECT outcome, COUNT(*) as count
+        FROM MC_ADR
+        GROUP BY outcome
+    </select>
+
+    <!-- 获取ADR记录统计信息 -->
+    <select id="getStatistics" resultMap="BaseResultMap">
+        SELECT 
+            COUNT(*) as total_count,
+            COUNT(CASE WHEN outcome = '痊愈' THEN 1 END) as cured_count,
+            COUNT(CASE WHEN outcome = '好转' THEN 1 END) as improved_count,
+            COUNT(CASE WHEN outcome = '未好转' THEN 1 END) as not_improved_count,
+            COUNT(CASE WHEN outcome = '不详' THEN 1 END) as sequelae_count,
+            COUNT(CASE WHEN outcome = '死亡' THEN 1 END) as death_count,
+            MIN(create_time) as earliest_date,
+            MAX(create_time) as latest_date
+        FROM MC_ADR
+    </select>
+
+    <!-- ==================== 批量操作 ==================== -->
+
+    <!-- 批量插入ADR记录 -->
+    <!-- 批量插入ADR记录 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO MC_ADR (
+        id, patient_id, patient_name, patient_birth, patient_gender, outcome,
+        drug_ids, drug_names, organ_ids, organ_names, adr_type_ids, adr_type_names,
+        adr_report_times, adr_report_types, create_time, update_time
+        ) VALUES
+        <foreach collection="records" item="record" separator=",">
+            (
+            #{record.id, jdbcType=BIGINT},
+            #{record.patientId, jdbcType=BIGINT},
+            #{record.patientName, jdbcType=VARCHAR},
+            #{record.patientBirth, jdbcType=DATE},
+            #{record.patientGender, jdbcType=VARCHAR},
+            #{record.outcome, jdbcType=VARCHAR},
+            #{record.drugIds, jdbcType=VARCHAR},
+            #{record.drugNames, jdbcType=VARCHAR},
+            #{record.organIds, jdbcType=VARCHAR},
+            #{record.organNames, jdbcType=VARCHAR},
+            #{record.adrTypeIds, jdbcType=VARCHAR},
+            #{record.adrTypeNames, jdbcType=VARCHAR},
+            #{record.adrReportTimes, jdbcType=VARCHAR},
+            #{record.adrReportTypes, jdbcType=VARCHAR},
+            #{record.createTime, jdbcType=TIMESTAMP},
+            #{record.updateTime, jdbcType=TIMESTAMP}
+            )
+        </foreach>
+    </insert>
+    <!-- 批量更新ADR记录 -->
+    <update id="batchUpdate" parameterType="java.util.List">
+        <foreach collection="records" item="record" separator=";">
+            UPDATE MC_ADR
+            <set>
+                <if test="record.patientId != null">patient_id = #{record.patientId, jdbcType=BIGINT},</if>
+                <if test="record.patientName != null">patient_name = #{record.patientName, jdbcType=VARCHAR},</if>
+                <if test="record.patientBirth != null">patient_birth = #{record.patientBirth, jdbcType=DATE},</if>
+                <if test="record.patientGender != null">patient_gender = #{record.patientGender, jdbcType=VARCHAR},</if>
+                <if test="record.outcome != null">outcome = #{record.outcome, jdbcType=VARCHAR},</if>
+                <if test="record.drugIds != null">drug_ids = #{record.drugIds, jdbcType=VARCHAR},</if>
+                <if test="record.drugNames != null">drug_names = #{record.drugNames, jdbcType=VARCHAR},</if>
+                <if test="record.organIds != null">organ_ids = #{record.organIds, jdbcType=VARCHAR},</if>
+                <if test="record.organNames != null">organ_names = #{record.organNames, jdbcType=VARCHAR},</if>
+                <if test="record.adrTypeIds != null">adr_type_ids = #{record.adrTypeIds, jdbcType=VARCHAR},</if>
+                <if test="record.adrTypeNames != null">adr_type_names = #{record.adrTypeNames, jdbcType=VARCHAR},</if>
+                <if test="record.adrReportTimes != null">adr_report_times = #{record.adrReportTimes, jdbcType=VARCHAR},</if>
+                <if test="record.adrReportTypes != null">adr_report_types = #{record.adrReportTypes, jdbcType=VARCHAR},</if>
+                <if test="record.updateTime != null">update_time = #{record.updateTime, jdbcType=TIMESTAMP},</if>
+            </set>
+            WHERE id = #{record.id, jdbcType=BIGINT}
+        </foreach>
+    </update>
+
+    <!-- 清空所有ADR记录（谨慎使用） -->
+    <update id="truncateTable">
+        TRUNCATE TABLE MC_ADR
+    </update>
+
+    <!-- 分页查询ADR记录（支持关键词搜索、日期范围、排序） -->
+    <select id="findPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM MC_ADR
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    CAST(patient_id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+                    OR patient_name LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="startDate != null">
+                AND create_time &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND create_time &lt;= #{endDate}
+            </if>
+        </where>
+        <choose>
+            <when test="sortField != null and sortField == 'patient_id' and sortOrder != null and sortOrder != ''">
+                ORDER BY patient_id ${sortOrder}
+            </when>
+            <when test="sortField != null and sortField == 'create_time' and sortOrder != null and sortOrder != ''">
+                ORDER BY create_time ${sortOrder}
+            </when>
+            <otherwise>
+                ORDER BY create_time DESC
+            </otherwise>
+        </choose>
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计符合条件的ADR记录总数（用于分页） -->
+    <select id="countPageWithConditions" resultType="long">
+        SELECT COUNT(*)
+        FROM MC_ADR
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    CAST(patient_id AS CHAR) LIKE CONCAT('%', #{keyword}, '%')
+                    OR patient_name LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="startDate != null">
+                AND create_time &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND create_time &lt;= #{endDate}
+            </if>
+        </where>
+    </select>
+
+    <!-- 生成月度统计数据 -->
+    <insert id="generateMonthlyStatistics">
+        INSERT INTO medicine.mc_adr_monthly_statistics (
+            year, month, total_count, 
+            cured_count, improved_count, not_improved_count, sequelae_count, death_count,
+            create_time, update_time
+        )
+        SELECT 
+            YEAR(create_time) as year, 
+            MONTH(create_time) as month, 
+            COUNT(*) as total_count,
+            COALESCE(SUM(CASE WHEN outcome = '痊愈' THEN 1 ELSE 0 END), 0) as cured_count,
+            COALESCE(SUM(CASE WHEN outcome = '好转' THEN 1 ELSE 0 END), 0) as improved_count,
+            COALESCE(SUM(CASE WHEN outcome = '未好转' THEN 1 ELSE 0 END), 0) as not_improved_count,
+            COALESCE(SUM(CASE WHEN outcome = '不详' THEN 1 ELSE 0 END), 0) as sequelae_count,
+            COALESCE(SUM(CASE WHEN outcome = '死亡' THEN 1 ELSE 0 END), 0) as death_count,
+            NOW() as create_time,
+            NOW() as update_time
+        FROM medicine.mc_adr
+        GROUP BY YEAR(create_time), MONTH(create_time)
+        ON DUPLICATE KEY UPDATE
+            total_count = VALUES(total_count),
+            cured_count = VALUES(cured_count),
+            improved_count = VALUES(improved_count),
+            not_improved_count = VALUES(not_improved_count),
+            sequelae_count = VALUES(sequelae_count),
+            death_count = VALUES(death_count),
+            update_time = NOW()
+    </insert>
+
+    <!-- 查询所有月度统计数据 -->
+    <select id="findAllMonthlyStatistics" resultType="java.util.Map">
+        SELECT 
+            id, year, month, total_count, 
+            cured_count, improved_count, not_improved_count, sequelae_count, death_count,
+            create_time, update_time
+        FROM medicine.mc_adr_monthly_statistics
+        ORDER BY year DESC, month DESC
+    </select>
+
+    <!-- 根据年份和月份查询月度统计数据 -->
+    <select id="findMonthlyStatisticsByYearAndMonth" resultType="java.util.Map">
+        SELECT 
+            id, year, month, total_count, 
+            cured_count, improved_count, not_improved_count, sequelae_count, death_count,
+            create_time, update_time
+        FROM medicine.mc_adr_monthly_statistics
+        WHERE year = #{year} AND month = #{month}
+    </select>
+
+</mapper>

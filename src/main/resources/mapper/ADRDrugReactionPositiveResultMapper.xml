@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.mapper.ADRDrugReactionPositiveResultMapper">
+    
+    <!-- 清空阳性判定结果表 -->
+    <update id="truncateTable">
+        TRUNCATE TABLE mc_adr_drug_reaction_positive
+    </update>
+    
+    <!-- 批量插入阳性判定结果 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO mc_adr_drug_reaction_positive (
+            drug_name, reaction_name, positive_score, is_positive, 
+            algorithm_type, features, support, confidence, lift, 
+            decision_time, update_time
+        ) VALUES
+        <foreach collection="results" item="result" separator=",">
+            (
+                #{result.drugName}, #{result.reactionName}, #{result.positiveScore}, #{result.isPositive}, 
+                #{result.algorithmType}, #{result.features}, #{result.support}, #{result.confidence}, #{result.lift}, 
+                #{result.decisionTime}, #{result.updateTime}
+            )
+        </foreach>
+    </insert>
+    
+    <!-- 根据药品名称和不良反应名称查询阳性判定结果 -->
+    <select id="selectByDrugAndReaction" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        WHERE drug_name = #{drugName} AND reaction_name = #{reactionName}
+    </select>
+    
+    <!-- 根据药品名称查询阳性判定结果 -->
+    <select id="selectByDrugName" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        WHERE drug_name = #{drugName}
+    </select>
+    
+    <!-- 根据不良反应名称查询阳性判定结果 -->
+    <select id="selectByReactionName" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        WHERE reaction_name = #{reactionName}
+    </select>
+    
+    <!-- 查询所有阳性判定结果 -->
+    <select id="selectAll" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        ORDER BY positive_score DESC
+    </select>
+    
+    <!-- 查询所有阳性结果（isPositive = true） -->
+    <select id="selectPositiveResults" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        WHERE is_positive = true
+        ORDER BY positive_score DESC
+    </select>
+    
+    <!-- 根据算法类型查询阳性判定结果 -->
+    <select id="selectByAlgorithmType" parameterType="string" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        WHERE algorithm_type = #{algorithmType}
+        ORDER BY positive_score DESC
+    </select>
+    
+    <!-- 根据阳性得分范围查询结果 -->
+    <select id="selectByScoreRange" parameterType="map" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        WHERE positive_score BETWEEN #{minScore} AND #{maxScore}
+        ORDER BY positive_score DESC
+    </select>
+    
+    <!-- 更新阳性判定结果 -->
+    <update id="update" parameterType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        UPDATE mc_adr_drug_reaction_positive
+        SET positive_score = #{positiveScore},
+            is_positive = #{isPositive},
+            algorithm_type = #{algorithmType},
+            features = #{features},
+            support = #{support},
+            confidence = #{confidence},
+            lift = #{lift},
+            update_time = #{updateTime}
+        WHERE drug_name = #{drugName} AND reaction_name = #{reactionName}
+    </update>
+    
+    <!-- 根据药品名称删除结果 -->
+    <delete id="deleteByDrugName" parameterType="string">
+        DELETE FROM mc_adr_drug_reaction_positive
+        WHERE drug_name = #{drugName}
+    </delete>
+    
+    <!-- 根据不良反应名称删除结果 -->
+    <delete id="deleteByReactionName" parameterType="string">
+        DELETE FROM mc_adr_drug_reaction_positive
+        WHERE reaction_name = #{reactionName}
+    </delete>
+    
+    <!-- 分页查询阳性判定结果 -->
+    <select id="selectPage" resultType="org.example.entity.ADR.ADRDrugReactionPositiveResult">
+        SELECT * FROM mc_adr_drug_reaction_positive
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (drug_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR reaction_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        <if test="sortField != null and sortField != '' and sortOrder != null">
+            ORDER BY ${sortField} ${sortOrder}
+        </if>
+        <if test="sortField == null or sortField == ''">
+            ORDER BY positive_score DESC
+        </if>
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <!-- 统计符合条件的阳性判定结果总数 -->
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM mc_adr_drug_reaction_positive
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (drug_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR reaction_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+</mapper>
